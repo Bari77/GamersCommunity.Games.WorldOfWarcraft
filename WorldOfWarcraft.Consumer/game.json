@@ -1,0 +1,28 @@
+{
+  "slug": "world-of-warcraft",
+  "title": "World Of Warcraft",
+  "genre": "MMORPG",
+  "front": { "remote": "worldOfWarcraft", "module": "./Routes", "export": "worldOfWarcraftRoutes", "logo": "favicon.png" },
+  "navigation": [
+    { "path": "/sheet", "label": { "en": "My profile", "fr": "Ma fiche" } },
+    { "path": "/search", "query": { "type": "guilds" }, "activePrefix": "/guilds", "label": { "en": "Guilds", "fr": "Guildes" } },
+    { "path": "/search", "query": { "type": "characters" }, "activePrefix": "/players", "label": { "en": "Characters", "fr": "Personnages" } }
+  ],
+  "search": { "path": "/search", "label": { "en": "Search a character or a guild", "fr": "Rechercher un personnage ou une guilde" } },
+  "resources": [
+    { "name": "Health", "type": "INFRA", "public": ["Check"] },
+    { "name": "Classes", "public": ["List"] },
+    { "name": "Players", "public": ["Get", "Resolve", "Search"], "private": ["Load", "Update"] },
+    { "name": "HomeFeed", "public": ["Get"] },
+    { "name": "LfgAds", "public": ["ListRecent", "ListBefore", "Search"], "private": ["Create"] },
+    { "name": "Guilds", "public": ["Get", "Search"], "private": ["ListPostable", "Create", "Update", "SetRank", "Kick", "Leave", "TransferLeadership", "Disband"] },
+    { "name": "GuildApplications", "private": ["Create", "ListMine", "Withdraw", "List", "Review"] },
+    { "name": "GamePosts", "public": ["ListGuildWall"], "private": ["Create", "ListPending", "Update", "Moderate", "Delete"] },
+    { "name": "Characters", "public": ["Get", "List", "Options", "Search"], "private": ["Create", "Update", "Delete"] },
+    { "name": "PlayerPictures", "public": ["List"], "private": ["Create", "Update", "Delete"] },
+    { "name": "PlayerVideos", "public": ["List"], "private": ["Create", "Update", "Delete"] },
+    { "name": "PlayerStreams", "public": ["List"], "private": ["Create", "Update", "Delete"] },
+    { "name": "GuildLinks", "public": ["List"], "private": ["Create", "Update", "Reorder", "Delete"] },
+    { "name": "PlayerLinks", "public": ["List"], "private": ["Create", "Update", "Reorder", "Delete"] }
+  ]
+}

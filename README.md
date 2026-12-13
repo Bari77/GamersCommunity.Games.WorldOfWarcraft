@@ -46,5 +46,5 @@ SQL (host client): `127.0.0.1,14333` / `sa` / `Your_password123`
 
 ## Shell integration
 
-Contract: `contracts/federation.contract.json` + `contracts/openapi.yaml`.  
+Contract: `WorldOfWarcraft.Consumer/game.json` + `contracts/openapi.yaml`.  
 The Shell team wires the remote; WoW does not need to clone the Front.
