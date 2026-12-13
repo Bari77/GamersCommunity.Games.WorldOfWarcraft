@@ -1,0 +1,170 @@
+using System.Text.Json;
+using GamersCommunity.Core.Exceptions;
+
+namespace WorldOfWarcraft.Tests.Integration;
+
+/// <summary>
+/// Walks through the screens as two players would, so every query and write runs on SQL Server.
+/// </summary>
+[Collection(ConsumerCollection.Name)]
+public class GuildLifecycleTests(ConsumerFixture consumer)
+{
+    private const int Human = 1;
+    private const int WarriorArms = 1;
+    private const int WarriorFury = 2;
+    private static int _nextUser = 100;
+
+    [IntegrationFact]
+    public async Task Player_and_characters_are_saved_and_found()
+    {
+        var (caller, player) = await LoadPlayerAsync();
+        var main = await CreateCharacterAsync(caller, "Thrall");
+        var alt = await CreateCharacterAsync(caller, "Jaina");
+
+        var sheet = await consumer.SendAsync("Players", "Update", new { presentationIg = "<p>Éowyn</p><script>x</script>", nbMount = 12 }, caller, player);
+        Assert.Equal("<p>Éowyn</p>", sheet.GetProperty("presentationIg").GetString());
+        await consumer.SendAsync("Characters", "Update", new { main = true, level = 60 }, caller, alt);
+
+        var characters = await consumer.SendAsync("Characters", "List", new { playerPublicId = player });
+        Assert.Equal(alt, Id(Assert.Single(characters.EnumerateArray(), c => c.GetProperty("main").GetBoolean())));
+        Assert.Equal("warrior", (await consumer.SendAsync("Characters", "Get", publicId: main)).GetProperty("className").GetString());
+
+        var cursor = new { query = "Thrall", idServer = 1, idAlignment = 1, idDirection = 1, idClass = 1, idRace = Human, minLevel = 10, minIlvl = 1, idSpecializationClass = WarriorArms, inGuild = false, beforeCreationDate = DateTime.UtcNow.AddMinutes(1), beforePublicId = Guid.NewGuid(), take = 5 };
+        Assert.Equal([main], Ids((await consumer.SendAsync("Characters", "Search", cursor)).GetProperty("items")));
+        await consumer.SendAsync("Players", "Search", cursor);
+        Assert.Contains(player, Ids((await consumer.SendAsync("Players", "Search", new { idClass = 1 })).GetProperty("items")));
+
+        Assert.Contains(player, Ids((await consumer.SendAsync("HomeFeed", "Get")).GetProperty("latestPlayers")));
+        Assert.NotEqual(0, (await consumer.SendAsync("Characters", "Options")).GetProperty("raceClasses").GetArrayLength());
+        Assert.NotEqual(0, (await consumer.SendAsync("Classes", "List")).GetArrayLength());
+        await consumer.SendAsync("Characters", "Delete", null, caller, main);
+        Assert.Equal([alt], Ids(await consumer.SendAsync("Characters", "List", new { playerPublicId = player })));
+    }
+
+    [IntegrationFact]
+    public async Task Player_media_and_links_follow_their_lifecycle()
+    {
+        var (caller, player) = await LoadPlayerAsync();
+
+        foreach (var resource in new[] { "PlayerPictures", "PlayerVideos", "PlayerStreams" })
+        {
+            var created = Id(await consumer.SendAsync(resource, "Create", new { url = "https://example.test/a", caption = "é", share = false }, caller));
+            Assert.Empty(Ids(await consumer.SendAsync(resource, "List", new { playerPublicId = player })));
+            await consumer.SendAsync(resource, "Update", new { share = true }, caller, created);
+            Assert.Equal([created], Ids(await consumer.SendAsync(resource, "List", new { playerPublicId = player })));
+            await consumer.SendAsync(resource, "Delete", null, caller, created);
+            Assert.Empty(Ids(await consumer.SendAsync(resource, "List", new { playerPublicId = player }, caller)));
+        }
+
+        var first = Id(await consumer.SendAsync("PlayerLinks", "Create", new { url = "https://example.test/1", label = "One" }, caller));
+        var second = Id(await consumer.SendAsync("PlayerLinks", "Create", new { url = "https://example.test/2", label = "Two" }, caller));
+        await consumer.SendAsync("PlayerLinks", "Reorder", new { publicIds = new[] { second, first } }, caller);
+        await consumer.SendAsync("PlayerLinks", "Update", new { label = "Deux" }, caller, second);
+        Assert.Equal([second, first], Ids(await consumer.SendAsync("PlayerLinks", "List", new { playerPublicId = player })));
+        await consumer.SendAsync("PlayerLinks", "Delete", null, caller, first);
+    }
+
+    [IntegrationFact]
+    public async Task Guild_lives_from_creation_to_disband()
+    {
+        var (leader, _) = await LoadPlayerAsync();
+        var (recruit, _) = await LoadPlayerAsync();
+        var founder = await CreateCharacterAsync(leader, "Founder");
+        var joiner = await CreateCharacterAsync(recruit, "Joiner");
+        var created = await consumer.SendAsync("Guilds", "Create", new { entitled = "Fellowship", founderCharacterPublicId = founder, orientation = "pvp" }, leader);
+        var guild = Id(created);
+        Assert.Equal("leader", created.GetProperty("viewerRank").GetString());
+        Assert.Equal([guild], Ids(await consumer.SendAsync("Guilds", "ListPostable", caller: leader)));
+
+        // Application, then rank.
+        var application = Id(await consumer.SendAsync("GuildApplications", "Create", new { guildPublicId = guild, characterPublicId = joiner, message = "Hi" }, recruit));
+        Assert.Equal([application], Ids(await consumer.SendAsync("GuildApplications", "ListMine", caller: recruit)));
+        Assert.Equal([application], Ids(await consumer.SendAsync("GuildApplications", "List", new { guildPublicId = guild }, leader)));
+        await consumer.SendAsync("GuildApplications", "Review", new { publicId = application, accept = true }, leader);
+        var sheet = await consumer.SendAsync("Guilds", "Get", publicId: guild);
+        Assert.Equal(2, sheet.GetProperty("memberCount").GetInt32());
+        var found = await consumer.SendAsync("Guilds", "Search", new
+        {
+            query = "Fellow",
+            idServer = 1,
+            idAlignment = 1,
+            orientation = "pvp",
+            minLevel = 1,
+            minMembers = 2,
+            beforeCreationDate = DateTime.UtcNow.AddMinutes(1),
+            beforePublicId = Guid.NewGuid(),
+        });
+        Assert.Equal([guild], Ids(found.GetProperty("items")));
+
+        // Wall: a member's post waits for an officer.
+        var post = Id(await consumer.SendAsync("GamePosts", "Create", new { guildPublicId = guild, body = "<p>gg</p>", visibility = "public" }, recruit));
+        Assert.Empty(Ids((await WallAsync(guild)).GetProperty("items")));
+        Assert.Equal([post], Ids((await consumer.SendAsync("GamePosts", "ListPending", new { guildPublicId = guild }, leader)).GetProperty("items")));
+        await consumer.SendAsync("GamePosts", "Moderate", new { publicId = post, approve = true }, leader);
+        Assert.Equal([post], Ids((await WallAsync(guild)).GetProperty("items")));
+        await consumer.SendAsync("GamePosts", "Update", new { publicId = post, body = "<p>wp</p>" }, recruit);
+        await consumer.SendAsync("GamePosts", "Delete", new { publicId = post }, recruit);
+
+        // Links.
+        var first = Id(await consumer.SendAsync("GuildLinks", "Create", new { guildPublicId = guild, url = "https://example.test/1", label = "One" }, leader));
+        var second = Id(await consumer.SendAsync("GuildLinks", "Create", new { guildPublicId = guild, url = "https://example.test/2", label = "Two" }, leader));
+        await consumer.SendAsync("GuildLinks", "Reorder", new { guildPublicId = guild, publicIds = new[] { second, first } }, leader);
+        await consumer.SendAsync("GuildLinks", "Update", new { label = "Deux" }, leader, second);
+        Assert.Equal([second, first], Ids(await consumer.SendAsync("GuildLinks", "List", new { guildPublicId = guild })));
+        await consumer.SendAsync("GuildLinks", "Delete", null, leader, first);
+
+        // Recruitment ad, published to the realtime queue.
+        var ad = await consumer.SendAsync("LfgAds", "Create", new { body = "Need a healer", guildPublicId = guild }, leader);
+        var kind = ad.GetProperty("kind").GetString();
+        Assert.Contains(Id(ad), Ids(await consumer.SendAsync("LfgAds", "ListRecent", new { kind })));
+        Assert.Contains(Id(ad), Ids(await consumer.SendAsync("LfgAds", "ListBefore", new { kind, beforeCreationDate = DateTime.UtcNow.AddMinutes(1), beforePublicId = Guid.NewGuid() })));
+        Assert.Equal([Id(ad)], Ids((await consumer.SendAsync("LfgAds", "Search", new { kind, query = "healer", idServer = 1 })).GetProperty("items")));
+
+        // Handover, departure, end.
+        await consumer.SendAsync("Guilds", "Update", new { sentence = "Hello" }, leader, guild);
+        await consumer.SendAsync("Guilds", "SetRank", new { guildPublicId = guild, characterPublicId = joiner, rank = "officer" }, leader);
+        await consumer.SendAsync("Guilds", "TransferLeadership", new { guildPublicId = guild, characterPublicId = joiner }, leader);
+        await consumer.SendAsync("Guilds", "Leave", new { guildPublicId = guild, characterPublicId = founder }, leader);
+        await consumer.SendAsync("Guilds", "Disband", new { guildPublicId = guild, confirmation = $"Fellowship#{created.GetProperty("discriminator").GetString()}" }, recruit);
+        var gone = await Assert.ThrowsAsync<RpcException>(() => consumer.SendAsync("Guilds", "Get", publicId: guild));
+        Assert.Equal("GUILD_NOT_FOUND", gone.Code);
+        Assert.Contains("Users.Sanctions", consumer.PlatformCalls);
+        Assert.Contains("Conversations.DELETE_GUILD", consumer.PlatformCalls);
+    }
+
+    private async Task<(Guid Caller, Guid Player)> LoadPlayerAsync()
+    {
+        var caller = Guid.NewGuid();
+        var sheet = await consumer.SendAsync(
+            "Players",
+            "Load",
+            new { platformUserId = Interlocked.Increment(ref _nextUser), platformUserPublicId = Guid.NewGuid() },
+            caller);
+        return (caller, Id(sheet));
+    }
+
+    private async Task<Guid> CreateCharacterAsync(Guid caller, string pseudo) => Id(await consumer.SendAsync("Characters", "Create", new
+    {
+        pseudo,
+        level = 80,
+        ilvl = 600,
+        achievement = 1,
+        idRace = Human,
+        idServer = 1,
+        idDirection = 1,
+        idAlignment = 1,
+        idMainSpecializationClass = WarriorArms,
+        idSecondarySpecializationClass = WarriorFury,
+    }, caller));
+
+    private Task<JsonElement> WallAsync(Guid guild) => consumer.SendAsync("GamePosts", "ListGuildWall", new
+    {
+        guildPublicId = guild,
+        beforeCreationDate = DateTime.UtcNow.AddMinutes(1),
+        beforePublicId = Guid.NewGuid(),
+    });
+
+    private static Guid Id(JsonElement item) => item.GetProperty("publicId").GetGuid();
+
+    private static Guid[] Ids(JsonElement items) => [.. items.EnumerateArray().Select(Id)];
+}
