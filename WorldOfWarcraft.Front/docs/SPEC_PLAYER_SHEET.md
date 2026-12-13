@@ -45,7 +45,7 @@ Pont identité shell ↔ microservice, fiche joueur publique, rails sur la home.
 ## B4 — Home (rails)
 
 - [x] `HomeFeed.Get` : derniers LFG actifs, persos créés, fiches joueur, événements à venir
-- [x] Rail LFG : tchat global chronologique + SignalR (`/hubs/wow-lfg`)
+- [x] Rail LFG : tchat global chronologique + SignalR (`/hubs/lfg?game=worldofwarcraft`)
 - [x] `LfgAds.Create` (auth) : titre, corps, kind, expiration
 - [x] MSW handlers pour dev standalone (`useMocks: true`)
 
