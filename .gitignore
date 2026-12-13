@@ -3,3 +3,7 @@
 **/obj/*
 **/*.user
 **/appsettings.json
+
+# Test reports
+StrykerOutput/
+TestResults/
