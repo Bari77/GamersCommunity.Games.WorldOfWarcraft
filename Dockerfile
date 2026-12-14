@@ -27,7 +27,8 @@ RUN dotnet publish WorldOfWarcraft.Consumer/WorldOfWarcraft.Consumer.csproj -c R
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 ARG VERSION=
 LABEL org.opencontainers.image.title="gamerscommunity-worldofwarcraft-consumer" org.opencontainers.image.version="${VERSION}"
-ENV DOTNET_ENVIRONMENT=Docker
+ENV APP_VERSION="${VERSION}" \
+    DOTNET_ENVIRONMENT=Docker
 WORKDIR /app
 RUN chown app:app /app
 COPY --from=build --chown=app:app /app/publish .
