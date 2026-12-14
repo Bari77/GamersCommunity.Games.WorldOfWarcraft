@@ -1,0 +1,43 @@
+# WorldOfWarcraft in one GamersCommunity environment: its consumer and its front, added to the platform stack
+# (GamersCommunity.Local/deploy/compose.yml) with one more -f. Same env file, same variables.
+# The front answers under https://<FRONT_HOST>/games/worldofwarcraft, the FrontUrl the consumer announces to the Platform.
+
+services:
+  worldofwarcraft-consumer:
+    image: ${REGISTRY:?}/gamerscommunity/worldofwarcraft-consumer:${IMAGE_TAG:?}
+    restart: unless-stopped
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    environment:
+      ConnectionStrings__Database: "Server=${SQL_SERVER:-host.docker.internal,1433};User Id=${SQL_USER:?};Password=${SQL_PASSWORD:?};Initial Catalog=WorldOfWarcraft${SQL_DB_SUFFIX:-};TrustServerCertificate=True;Encrypt=True;"
+      RabbitMQ__Username: ${RABBITMQ_USER:?}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD:?}
+      GameRegistration__FrontUrl: https://${FRONT_HOST:?}/games/worldofwarcraft
+      AppSettings__PublicAssetsUrl: https://${FRONT_HOST}/games/worldofwarcraft
+      Telemetry__OtlpEndpoint: http://otel-collector:4317
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - internal
+
+  worldofwarcraft-front:
+    image: ${REGISTRY}/gamerscommunity/worldofwarcraft-front:${IMAGE_TAG}
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK:-traefik}"
+      - "traefik.http.routers.gc-${GC_ENV:?}-worldofwarcraft.rule=Host(`${FRONT_HOST}`) && PathPrefix(`/games/worldofwarcraft`)"
+      - "traefik.http.routers.gc-${GC_ENV}-worldofwarcraft.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}"
+      - "traefik.http.routers.gc-${GC_ENV}-worldofwarcraft.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.routers.gc-${GC_ENV}-worldofwarcraft.middlewares=gc-${GC_ENV}-worldofwarcraft-strip"
+      - "traefik.http.middlewares.gc-${GC_ENV}-worldofwarcraft-strip.stripprefix.prefixes=/games/worldofwarcraft"
+      - "traefik.http.services.gc-${GC_ENV}-worldofwarcraft.loadbalancer.server.port=80"
+    networks:
+      - traefik
+
+networks:
+  internal: {}
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:-traefik}

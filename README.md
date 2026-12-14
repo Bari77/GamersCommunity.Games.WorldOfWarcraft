@@ -48,3 +48,14 @@ SQL (host client): `127.0.0.1,14333` / `sa` / `Your_password123`
 
 Contract: `WorldOfWarcraft.Consumer/game.json` + `contracts/openapi.yaml`.  
 The Shell team wires the remote; WoW does not need to clone the Front.
+
+## Deploy
+
+A tag deploys the game's two images, `worldofwarcraft-consumer` and `worldofwarcraft-front` (`.github/workflows/cd.yml`):
+
+- `staging/x.y.z` → `:x.y.z-staging` and `:staging`, built with `WorldOfWarcraft.Front/src/environments/environment.staging.ts`
+- `release/x.y.z` → `:x.y.z` and `:latest`, built with `environment.prod.ts`
+
+On the server, `deploy/compose.yml` adds both containers to an environment of the platform: the front answers under
+`https://<FRONT_HOST>/games/worldofwarcraft`, which is the `FrontUrl` the consumer announces. See
+`GamersCommunity.Local/deploy/README.md` and `GamersCommunity.DevKit/docs/DEPLOYMENT.md`.
