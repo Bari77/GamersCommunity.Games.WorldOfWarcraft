@@ -14,6 +14,11 @@ RUN --mount=type=secret,id=github_token,env=NODE_AUTH_TOKEN \
     npm install --package-lock-only --ignore-scripts \
     && npm ci
 
+# Blizzard artwork stays out of git (see .gitignore): download it here so the image serves
+# public/wow-icons and public/wow-crests. Its own layer, so a rebuild reuses it while the scripts are unchanged.
+COPY scripts ./scripts
+RUN npm run icons && npm run crests
+
 COPY . .
 RUN test -f "src/environments/environment.${APP_ENV}.ts" \
     && cp "src/environments/environment.${APP_ENV}.ts" src/environments/environment.ts \
