@@ -24,5 +24,17 @@
     { "name": "PlayerStreams", "public": ["List"], "private": ["Create", "Update", "Delete"] },
     { "name": "GuildLinks", "public": ["List"], "private": ["Create", "Update", "Reorder", "Delete"] },
     { "name": "PlayerLinks", "public": ["List"], "private": ["Create", "Update", "Reorder", "Delete"] }
+  ],
+  "notifications": [
+    {
+      "key": "guild_application",
+      "label": { "en": "Applications to my guilds", "fr": "Candidatures à mes guildes" },
+      "description": { "en": "Someone applies to a guild you lead or officer.", "fr": "Quelqu'un postule dans une guilde que vous dirigez ou dont vous êtes officier." }
+    },
+    {
+      "key": "guild_application_reviewed",
+      "label": { "en": "Answers to my applications", "fr": "Réponses à mes candidatures" },
+      "description": { "en": "A guild accepts or declines your application.", "fr": "Une guilde accepte ou refuse votre candidature." }
+    }
   ]
 }

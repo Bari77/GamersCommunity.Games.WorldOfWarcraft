@@ -17,7 +17,8 @@ namespace WorldOfWarcraft.Consumer.Services.Data;
 public class GuildApplicationsService(
     WorldOfWarcraftDbContext context,
     IPlatformSanctionsClient sanctions,
-    IGuildWhispers whispers) : IBusService
+    IGuildWhispers whispers,
+    IGuildNotifications notifications) : IBusService
 {
     private const int MaxMessageLength = 1000;
     private readonly WorldOfWarcraftDbContext _context = context;
@@ -100,7 +101,9 @@ public class GuildApplicationsService(
         await _context.GuildApplications.AddAsync(application, ct);
         await _context.SaveChangesAsync(ct);
 
-        return await ToDtoAsync(application.Id, ct);
+        var created = await ToDtoAsync(application.Id, ct);
+        await notifications.OnApplicationCreatedAsync(created, guild.Id, ct);
+        return created;
     }
 
     private async Task<List<GuildApplicationDto>> ListMineAsync(BusMessage message, CancellationToken ct)
@@ -202,7 +205,9 @@ public class GuildApplicationsService(
             await whispers.OnMemberJoinedAsync(guild, application.IdCharacter, ct);
         }
 
-        return await ToDtoAsync(application.Id, ct);
+        var reviewed = await ToDtoAsync(application.Id, ct);
+        await notifications.OnApplicationReviewedAsync(reviewed, request.Accept, ct);
+        return reviewed;
     }
 
     private async Task<GuildApplicationDto> WithdrawAsync(BusMessage message, CancellationToken ct)
