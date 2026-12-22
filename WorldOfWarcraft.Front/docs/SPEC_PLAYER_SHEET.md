@@ -6,7 +6,7 @@ Pont identité shell ↔ microservice, fiche joueur publique, rails sur la home.
 
 - **Clé publique fiche** : `Player.PublicId` (GUID), pas l’id shell.
 - **Lien depuis le profil public** : `/users/:platformPublicId` → `Players.Resolve` → `/world-of-warcraft/players/:playerPublicId`.
-- **Identité** : `Player.IdKeycloak` + `Player.PlatformUserPublicId` (index uniques), `IdUser` renseigné au `Load`.
+- **Identité** : `Player.IdKeycloak` + `Player.PlatformUserPublicId` (index uniques), vérifié auprès de Platform au `Load` (action `Users/Sanctions`) : l'identité envoyée par le front est ignorée. `IdUser` n'est plus renseigné.
 - **Mute LFG** : bannière + masquage UI côté shell ici ; enforcement Consumer dans spec Guilds.
 - **Widgets** : `@bari77/gc-widgets` (grille + hosts), `angular-gridster2` v21.
 - **Layout widgets** : JSON opaque dans `Player.LayoutJson` ; visible par tous, éditable par le seul propriétaire.

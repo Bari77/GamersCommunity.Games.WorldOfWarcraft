@@ -6,6 +6,7 @@ using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
 using Microsoft.EntityFrameworkCore;
+using WorldOfWarcraft.Consumer.Integration;
 using WorldOfWarcraft.Consumer.Models;
 using WorldOfWarcraft.Consumer.Security;
 using WorldOfWarcraft.Consumer.Workspace;
@@ -14,7 +15,10 @@ using WorldOfWarcraft.Database.Models;
 
 namespace WorldOfWarcraft.Consumer.Services.Data;
 
-public class PlayersService(WorldOfWarcraftDbContext context, IPlatformFriendsClient friendsClient)
+public class PlayersService(
+    WorldOfWarcraftDbContext context,
+    IPlatformFriendsClient friendsClient,
+    IPlatformIdentityClient identities)
     : GenericDataService<WorldOfWarcraftDbContext, Player>(context, "Players")
 {
     private const int MaxLayoutLength = 32000;
@@ -53,38 +57,7 @@ public class PlayersService(WorldOfWarcraftDbContext context, IPlatformFriendsCl
 
     private async Task<PlayerSheetDto> LoadAsync(BusMessage message, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(message.Data))
-            throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
-
-        var request = ConsumerParamParser.ToObject<PlayerLoadRequest>(message.Data);
-        if (request.PlatformUserId <= 0 || request.PlatformUserPublicId == Guid.Empty)
-            throw new BadRequestException("INVALID_PLATFORM_USER", "Platform user identity is required");
-
-        var idKeycloak = CallerAuth.RequireKeycloakId(message);
-        var player = await Context.Players.FirstOrDefaultAsync(p => p.IdKeycloak == idKeycloak, ct);
-
-        if (player is null)
-        {
-            player = new Player
-            {
-                PublicId = Guid.NewGuid(),
-                IdKeycloak = idKeycloak,
-                PlatformUserPublicId = request.PlatformUserPublicId,
-                IdUser = request.PlatformUserId,
-                CreationDate = DateTime.UtcNow,
-                ModificationDate = DateTime.UtcNow,
-            };
-            await Context.Players.AddAsync(player, ct);
-            await Context.SaveChangesAsync(ct);
-        }
-        else if (player.PlatformUserPublicId != request.PlatformUserPublicId || player.IdUser != request.PlatformUserId)
-        {
-            player.PlatformUserPublicId = request.PlatformUserPublicId;
-            player.IdUser = request.PlatformUserId;
-            player.ModificationDate = DateTime.UtcNow;
-            await Context.SaveChangesAsync(ct);
-        }
-
+        var player = await PlayerAccounts.GetOrCreateAsync(Context, identities, message, ct);
         return await ToSheetDtoAsync(player.Id, ct);
     }
 

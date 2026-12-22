@@ -3,8 +3,6 @@ namespace WorldOfWarcraft.Consumer.Models;
 public sealed class CreateLfgAdRequest
 {
     public string Body { get; init; } = "";
-    public int PlatformUserId { get; init; }
-    public Guid PlatformUserPublicId { get; init; }
     public DateTime? ExpiresAt { get; init; }
 
     /// <summary>

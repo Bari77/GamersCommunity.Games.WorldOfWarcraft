@@ -6,6 +6,7 @@ using GamersCommunity.Core.Realtime;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
 using Microsoft.EntityFrameworkCore;
+using WorldOfWarcraft.Consumer.Integration;
 using WorldOfWarcraft.Consumer.Models;
 using WorldOfWarcraft.Consumer.Realtime;
 using WorldOfWarcraft.Consumer.Security;
@@ -17,7 +18,8 @@ namespace WorldOfWarcraft.Consumer.Services.Data;
 public class LfgAdsService(
     WorldOfWarcraftDbContext context,
     IRealtimeEventPublisher realtimePublisher,
-    IPlatformSanctionsClient sanctions) : IBusService
+    IPlatformSanctionsClient sanctions,
+    IPlatformIdentityClient identities) : IBusService
 {
     private const int RecentTake = 50;
     private static readonly TimeSpan PostCooldown = TimeSpan.FromMinutes(3);
@@ -209,7 +211,7 @@ public class LfgAdsService(
 
         await sanctions.EnsureCanPublishAsync(message, ct);
 
-        var player = await GetOrCreatePlayerAsync(message, request, ct);
+        var player = await PlayerAccounts.GetOrCreateAsync(_context, identities, message, ct);
         var guild = request.GuildPublicId is { } guildPublicId
             ? await RequirePostableGuildAsync(player.Id, guildPublicId, ct)
             : null;
@@ -295,39 +297,6 @@ public class LfgAdsService(
             .FirstOrDefaultAsync(ct);
 
         return (character?.IdServer, character?.IdDirection);
-    }
-
-    private async Task<Player> GetOrCreatePlayerAsync(BusMessage message, CreateLfgAdRequest request, CancellationToken ct)
-    {
-        var idKeycloak = CallerAuth.RequireKeycloakId(message);
-        var player = await _context.Players.FirstOrDefaultAsync(p => p.IdKeycloak == idKeycloak, ct);
-        var hasPlatformIdentity = request.PlatformUserId > 0 && request.PlatformUserPublicId != Guid.Empty;
-
-        if (player is null)
-        {
-            var now = DateTime.UtcNow;
-            player = new Player
-            {
-                PublicId = Guid.NewGuid(),
-                IdKeycloak = idKeycloak,
-                IdUser = hasPlatformIdentity ? request.PlatformUserId : 0,
-                PlatformUserPublicId = hasPlatformIdentity ? request.PlatformUserPublicId : null,
-                CreationDate = now,
-                ModificationDate = now,
-            };
-            await _context.Players.AddAsync(player, ct);
-            await _context.SaveChangesAsync(ct);
-        }
-        else if (hasPlatformIdentity &&
-                 (player.PlatformUserPublicId != request.PlatformUserPublicId || player.IdUser != request.PlatformUserId))
-        {
-            player.PlatformUserPublicId = request.PlatformUserPublicId;
-            player.IdUser = request.PlatformUserId;
-            player.ModificationDate = DateTime.UtcNow;
-            await _context.SaveChangesAsync(ct);
-        }
-
-        return player;
     }
 
     /// <summary>
