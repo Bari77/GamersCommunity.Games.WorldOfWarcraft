@@ -132,8 +132,8 @@ public class GuildLifecycleTests(ConsumerFixture consumer)
         await consumer.SendAsync("Guilds", "Disband", new { guildPublicId = guild, confirmation = $"Fellowship#{created.GetProperty("discriminator").GetString()}" }, recruit);
         var gone = await Assert.ThrowsAsync<RpcException>(() => consumer.SendAsync("Guilds", "Get", publicId: guild));
         Assert.Equal("GUILD_NOT_FOUND", gone.Code);
-        Assert.Contains("Users.Sanctions", consumer.PlatformCalls);
-        Assert.Contains("Conversations.DELETE_GUILD", consumer.PlatformCalls);
+        Assert.Contains("Users.Sanctions", await consumer.PlatformCallsAsync());
+        Assert.Contains("Conversations.DELETE_GUILD", await consumer.PlatformCallsAsync());
     }
 
     [IntegrationFact]
@@ -162,13 +162,13 @@ public class GuildLifecycleTests(ConsumerFixture consumer)
         var founder = await CreateCharacterAsync(leader, "Reader");
         var guild = Id(await consumer.SendAsync("Guilds", "Create", new { entitled = "Readers", founderCharacterPublicId = founder, orientation = "pvp" }, leader));
 
-        var before = CallsTo("Conversations.ENSURE_GUILD");
+        var before = await CallsToAsync("Conversations.ENSURE_GUILD");
         await consumer.SendAsync("Guilds", "Get", null, leader, guild);
-        Assert.Equal(before, CallsTo("Conversations.ENSURE_GUILD"));
+        Assert.Equal(before, await CallsToAsync("Conversations.ENSURE_GUILD"));
 
         // The channel picture carries the leader's faction, so it follows it.
         await consumer.SendAsync("Characters", "Update", new { idAlignment = 2, idRace = Orc }, leader, founder);
-        Assert.Equal(before + 1, CallsTo("Conversations.ENSURE_GUILD"));
+        Assert.Equal(before + 1, await CallsToAsync("Conversations.ENSURE_GUILD"));
     }
 
     [IntegrationFact]
@@ -189,13 +189,13 @@ public class GuildLifecycleTests(ConsumerFixture consumer)
         await consumer.SendAsync("GamePosts", "Moderate", new { publicId = post, approve = true }, officer);
 
         // The officer reviewed an application and a post: both outlive the character.
-        var removed = CallsTo("Conversations.REMOVE_GUILD_MEMBER");
+        var removed = await CallsToAsync("Conversations.REMOVE_GUILD_MEMBER");
         await consumer.SendAsync("Characters", "Delete", null, officer, reviewer);
-        Assert.Equal(removed + 1, CallsTo("Conversations.REMOVE_GUILD_MEMBER"));
+        Assert.Equal(removed + 1, await CallsToAsync("Conversations.REMOVE_GUILD_MEMBER"));
         Assert.Equal([post], Ids((await WallAsync(guild)).GetProperty("items")));
 
         await consumer.SendAsync("Characters", "Delete", null, recruit, joiner);
-        Assert.Equal(removed + 2, CallsTo("Conversations.REMOVE_GUILD_MEMBER"));
+        Assert.Equal(removed + 2, await CallsToAsync("Conversations.REMOVE_GUILD_MEMBER"));
         Assert.Empty(Ids(await consumer.SendAsync("Characters", "List", new { playerPublicId = recruitPlayer })));
         Assert.Equal(1, (await consumer.SendAsync("Guilds", "Get", publicId: guild)).GetProperty("memberCount").GetInt32());
     }
@@ -212,11 +212,11 @@ public class GuildLifecycleTests(ConsumerFixture consumer)
         await JoinAsync(guild, main, recruit, leader);
         await JoinAsync(guild, alt, recruit, leader);
 
-        var removed = CallsTo("Conversations.REMOVE_GUILD_MEMBER");
+        var removed = await CallsToAsync("Conversations.REMOVE_GUILD_MEMBER");
         await consumer.SendAsync("Characters", "Delete", null, recruit, alt);
-        Assert.Equal(removed, CallsTo("Conversations.REMOVE_GUILD_MEMBER"));
+        Assert.Equal(removed, await CallsToAsync("Conversations.REMOVE_GUILD_MEMBER"));
         await consumer.SendAsync("Guilds", "Kick", new { guildPublicId = guild, characterPublicId = main }, leader);
-        Assert.Equal(removed + 1, CallsTo("Conversations.REMOVE_GUILD_MEMBER"));
+        Assert.Equal(removed + 1, await CallsToAsync("Conversations.REMOVE_GUILD_MEMBER"));
     }
 
     private async Task<(Guid Caller, Guid Player)> LoadPlayerAsync()
@@ -261,7 +261,7 @@ public class GuildLifecycleTests(ConsumerFixture consumer)
 
     private static Guid PlatformUser(JsonElement sheet) => sheet.GetProperty("platformUserPublicId").GetGuid();
 
-    private int CallsTo(string action) => consumer.PlatformCalls.Count(c => c == action);
+    private async Task<int> CallsToAsync(string action) => (await consumer.PlatformCallsAsync()).Count(c => c == action);
 
     private async Task JoinAsync(Guid guild, Guid character, Guid candidate, Guid reviewer)
     {

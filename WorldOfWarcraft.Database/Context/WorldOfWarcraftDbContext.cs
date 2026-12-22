@@ -1,3 +1,4 @@
+using GamersCommunity.Core.Outbox;
 using Microsoft.EntityFrameworkCore;
 using WorldOfWarcraft.Database.Models;
 
@@ -82,6 +83,8 @@ public partial class WorldOfWarcraftDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.AddOutbox();
+
         modelBuilder.Entity<Alignment>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PK_Alignement");
