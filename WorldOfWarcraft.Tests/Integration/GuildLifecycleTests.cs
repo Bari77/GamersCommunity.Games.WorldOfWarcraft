@@ -1,5 +1,8 @@
 using System.Text.Json;
 using GamersCommunity.Core.Exceptions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using WorldOfWarcraft.Database.Context;
 
 namespace WorldOfWarcraft.Tests.Integration;
 
@@ -10,6 +13,7 @@ namespace WorldOfWarcraft.Tests.Integration;
 public class GuildLifecycleTests(ConsumerFixture consumer)
 {
     private const int Human = 1;
+    private const int Orc = 2;
     private const int WarriorArms = 1;
     private const int WarriorFury = 2;
     private static int _nextUser = 100;
@@ -132,6 +136,89 @@ public class GuildLifecycleTests(ConsumerFixture consumer)
         Assert.Contains("Conversations.DELETE_GUILD", consumer.PlatformCalls);
     }
 
+    [IntegrationFact]
+    public async Task A_player_cannot_take_the_account_of_another()
+    {
+        var (victim, attacker) = (Guid.NewGuid(), Guid.NewGuid());
+        var claim = new { platformUserId = 1, platformUserPublicId = PlatformStub.UserOf(victim) };
+
+        var stolen = await consumer.SendAsync("Players", "Load", claim, attacker);
+        Assert.Equal(PlatformStub.UserOf(attacker), PlatformUser(stolen));
+
+        // A sheet linked to the wrong account before the check existed gives it back to its owner, sheet or not.
+        await LinkAsync(attacker, PlatformStub.UserOf(victim));
+        Assert.Equal(PlatformStub.UserOf(victim), PlatformUser(await consumer.SendAsync("Players", "Load", claim, victim)));
+        Assert.Equal(PlatformStub.UserOf(attacker), PlatformUser(await consumer.SendAsync("Players", "Load", claim, attacker)));
+
+        await LinkAsync(victim, null);
+        await LinkAsync(attacker, PlatformStub.UserOf(victim));
+        Assert.Equal(PlatformStub.UserOf(victim), PlatformUser(await consumer.SendAsync("Players", "Load", claim, victim)));
+    }
+
+    [IntegrationFact]
+    public async Task Reading_a_guild_changes_nothing_in_platform()
+    {
+        var (leader, _) = await LoadPlayerAsync();
+        var founder = await CreateCharacterAsync(leader, "Reader");
+        var guild = Id(await consumer.SendAsync("Guilds", "Create", new { entitled = "Readers", founderCharacterPublicId = founder, orientation = "pvp" }, leader));
+
+        var before = CallsTo("Conversations.ENSURE_GUILD");
+        await consumer.SendAsync("Guilds", "Get", null, leader, guild);
+        Assert.Equal(before, CallsTo("Conversations.ENSURE_GUILD"));
+
+        // The channel picture carries the leader's faction, so it follows it.
+        await consumer.SendAsync("Characters", "Update", new { idAlignment = 2, idRace = Orc }, leader, founder);
+        Assert.Equal(before + 1, CallsTo("Conversations.ENSURE_GUILD"));
+    }
+
+    [IntegrationFact]
+    public async Task A_character_with_a_guild_history_can_be_deleted()
+    {
+        var (leader, _) = await LoadPlayerAsync();
+        var (officer, _) = await LoadPlayerAsync();
+        var (recruit, recruitPlayer) = await LoadPlayerAsync();
+        var founder = await CreateCharacterAsync(leader, "Founder");
+        var reviewer = await CreateCharacterAsync(officer, "Reviewer");
+        var joiner = await CreateCharacterAsync(recruit, "Joiner");
+        var guild = Id(await consumer.SendAsync("Guilds", "Create", new { entitled = "Leavers", founderCharacterPublicId = founder, orientation = "pvp" }, leader));
+
+        await JoinAsync(guild, reviewer, officer, leader);
+        await consumer.SendAsync("Guilds", "SetRank", new { guildPublicId = guild, characterPublicId = reviewer, rank = "officer" }, leader);
+        await JoinAsync(guild, joiner, recruit, officer);
+        var post = Id(await consumer.SendAsync("GamePosts", "Create", new { guildPublicId = guild, body = "<p>gg</p>", visibility = "public" }, recruit));
+        await consumer.SendAsync("GamePosts", "Moderate", new { publicId = post, approve = true }, officer);
+
+        // The officer reviewed an application and a post: both outlive the character.
+        var removed = CallsTo("Conversations.REMOVE_GUILD_MEMBER");
+        await consumer.SendAsync("Characters", "Delete", null, officer, reviewer);
+        Assert.Equal(removed + 1, CallsTo("Conversations.REMOVE_GUILD_MEMBER"));
+        Assert.Equal([post], Ids((await WallAsync(guild)).GetProperty("items")));
+
+        await consumer.SendAsync("Characters", "Delete", null, recruit, joiner);
+        Assert.Equal(removed + 2, CallsTo("Conversations.REMOVE_GUILD_MEMBER"));
+        Assert.Empty(Ids(await consumer.SendAsync("Characters", "List", new { playerPublicId = recruitPlayer })));
+        Assert.Equal(1, (await consumer.SendAsync("Guilds", "Get", publicId: guild)).GetProperty("memberCount").GetInt32());
+    }
+
+    [IntegrationFact]
+    public async Task A_player_with_another_character_in_the_guild_keeps_the_channel()
+    {
+        var (leader, _) = await LoadPlayerAsync();
+        var (recruit, _) = await LoadPlayerAsync();
+        var founder = await CreateCharacterAsync(leader, "Founder");
+        var main = await CreateCharacterAsync(recruit, "Main");
+        var alt = await CreateCharacterAsync(recruit, "Alt");
+        var guild = Id(await consumer.SendAsync("Guilds", "Create", new { entitled = "Alts", founderCharacterPublicId = founder, orientation = "pvp" }, leader));
+        await JoinAsync(guild, main, recruit, leader);
+        await JoinAsync(guild, alt, recruit, leader);
+
+        var removed = CallsTo("Conversations.REMOVE_GUILD_MEMBER");
+        await consumer.SendAsync("Characters", "Delete", null, recruit, alt);
+        Assert.Equal(removed, CallsTo("Conversations.REMOVE_GUILD_MEMBER"));
+        await consumer.SendAsync("Guilds", "Kick", new { guildPublicId = guild, characterPublicId = main }, leader);
+        Assert.Equal(removed + 1, CallsTo("Conversations.REMOVE_GUILD_MEMBER"));
+    }
+
     private async Task<(Guid Caller, Guid Player)> LoadPlayerAsync()
     {
         var caller = Guid.NewGuid();
@@ -163,6 +250,24 @@ public class GuildLifecycleTests(ConsumerFixture consumer)
         beforeCreationDate = DateTime.UtcNow.AddMinutes(1),
         beforePublicId = Guid.NewGuid(),
     });
+
+    private async Task LinkAsync(Guid caller, Guid? platformUser)
+    {
+        await using var scope = consumer.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<WorldOfWarcraftDbContext>().Players
+            .Where(p => p.IdKeycloak == caller)
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.PlatformUserPublicId, platformUser));
+    }
+
+    private static Guid PlatformUser(JsonElement sheet) => sheet.GetProperty("platformUserPublicId").GetGuid();
+
+    private int CallsTo(string action) => consumer.PlatformCalls.Count(c => c == action);
+
+    private async Task JoinAsync(Guid guild, Guid character, Guid candidate, Guid reviewer)
+    {
+        var application = Id(await consumer.SendAsync("GuildApplications", "Create", new { guildPublicId = guild, characterPublicId = character, message = "Hi" }, candidate));
+        await consumer.SendAsync("GuildApplications", "Review", new { publicId = application, accept = true }, reviewer);
+    }
 
     private static Guid Id(JsonElement item) => item.GetProperty("publicId").GetGuid();
 

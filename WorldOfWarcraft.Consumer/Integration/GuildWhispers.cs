@@ -44,27 +44,19 @@ public sealed class GuildWhispers(
     public async Task OnMemberJoinedAsync(Guild guild, int characterId, CancellationToken ct) =>
         await TryAsync("add member", () => EnsureAndAddAsync(guild, characterId, ct));
 
-    public async Task OnMemberLeftAsync(int guildId, Guid guildPublicId, int characterId, CancellationToken ct)
+    public async Task OnMemberLeftAsync(int guildId, Guid guildPublicId, int playerId, CancellationToken ct)
     {
         await TryAsync("remove member", async () =>
         {
-            var playerId = await context.Characters.AsNoTracking()
-                .Where(c => c.Id == characterId)
-                .Select(c => c.IdPlayer)
-                .FirstOrDefaultAsync(ct);
-            if (playerId == 0)
-                return;
-
             var stillInGuild = await context.GuildMembers.AsNoTracking()
-                .AnyAsync(
-                    m => m.IdGuild == guildId
-                        && m.IdCharacter != characterId
-                        && m.IdCharacterNavigation.IdPlayer == playerId,
-                    ct);
+                .AnyAsync(m => m.IdGuild == guildId && m.IdCharacterNavigation.IdPlayer == playerId, ct);
             if (stillInGuild)
                 return;
 
-            var user = await PlatformUserOfCharacterAsync(characterId, ct);
+            var user = await context.Players.AsNoTracking()
+                .Where(p => p.Id == playerId)
+                .Select(p => p.PlatformUserPublicId)
+                .FirstOrDefaultAsync(ct);
             if (user is null)
                 return;
 

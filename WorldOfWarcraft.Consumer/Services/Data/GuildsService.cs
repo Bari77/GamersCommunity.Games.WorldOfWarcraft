@@ -123,12 +123,6 @@ public class GuildsService(WorldOfWarcraftDbContext context, IGuildWhispers whis
 
         var moderates = GuildAuth.CanModerate(standing?.Rank);
 
-        if (standing is not null)
-        {
-            var row = await _context.Guilds.AsNoTracking().FirstAsync(g => g.Id == guild.Id, ct);
-            await whispers.OnUpdatedAsync(row, ct);
-        }
-
         return new GuildSheetDto
         {
             PublicId = guild.PublicId,
@@ -482,7 +476,11 @@ public class GuildsService(WorldOfWarcraftDbContext context, IGuildWhispers whis
         _context.GuildMembers.Remove(membership);
         await _context.SaveChangesAsync(ct);
 
-        await whispers.OnMemberLeftAsync(guild.Id, guild.PublicId, membership.IdCharacter, ct);
+        var kicked = await _context.Characters.AsNoTracking()
+            .Where(c => c.Id == membership.IdCharacter)
+            .Select(c => c.IdPlayer)
+            .FirstAsync(ct);
+        await whispers.OnMemberLeftAsync(guild.Id, guild.PublicId, kicked, ct);
 
         return await GetSheetAsync(GuildMessageFor(message, guild.PublicId), ct);
     }
@@ -511,7 +509,7 @@ public class GuildsService(WorldOfWarcraftDbContext context, IGuildWhispers whis
         _context.GuildMembers.Remove(membership);
         await _context.SaveChangesAsync(ct);
 
-        await whispers.OnMemberLeftAsync(guild.Id, guild.PublicId, membership.IdCharacter, ct);
+        await whispers.OnMemberLeftAsync(guild.Id, guild.PublicId, owner, ct);
 
         return new GuildLeaveResult { GuildPublicId = guild.PublicId, CharacterPublicId = request.CharacterPublicId };
     }

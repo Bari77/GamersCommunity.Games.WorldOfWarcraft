@@ -10,7 +10,10 @@ public interface IGuildWhispers
 
     Task OnMemberJoinedAsync(Guild guild, int characterId, CancellationToken ct);
 
-    Task OnMemberLeftAsync(int guildId, Guid guildPublicId, int characterId, CancellationToken ct);
+    /// <summary>
+    /// To call once the membership is gone: the player keeps the channel while another of their characters is a member.
+    /// </summary>
+    Task OnMemberLeftAsync(int guildId, Guid guildPublicId, int playerId, CancellationToken ct);
 
     Task OnDisbandedAsync(Guid guildPublicId, CancellationToken ct);
 }
