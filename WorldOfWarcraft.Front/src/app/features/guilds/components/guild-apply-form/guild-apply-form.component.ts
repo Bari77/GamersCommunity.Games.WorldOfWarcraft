@@ -2,7 +2,7 @@ import { Component, computed, effect, input, output, signal, untracked } from "@
 import { FormsModule } from "@angular/forms";
 import { Character } from "@features/characters/models/character.model";
 import { APPLICATION_PENDING } from "@features/guilds/models/guild-application.model";
-import { isRichHtmlBlank, RichEditorComponent } from "@bari77/gc-ui";
+import { isRichHtmlBlank, RichEditorComponent } from "@gamerscommunity-dev/gc-ui";
 import { NbButtonModule, NbCardModule, NbSelectModule } from "@nebular/theme";
 import { GameTermPipe } from "@shared/pipes/game-term.pipe";
 import { GuildApplicationDraft } from "./guild-application-draft.model";

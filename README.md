@@ -39,7 +39,7 @@ cd WorldOfWarcraft.Front
 npm run start:api
 ```
 
-DevGateway: http://localhost:8081 — image `ghcr.io/bari77/gc-devgateway`.
+DevGateway: http://localhost:8081 — image `ghcr.io/gamerscommunity-dev/gc-devgateway`.
 
 SQL (host client): `127.0.0.1,14333` / `sa` / `Your_password123`  
 (Trust server certificate = yes). Use **127.0.0.1** (not `localhost`): Podman does not listen on IPv6, and SSMS often resolves `localhost` → `::1`.

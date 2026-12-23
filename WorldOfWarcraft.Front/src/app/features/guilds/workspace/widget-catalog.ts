@@ -1,4 +1,4 @@
-import { WidgetCatalog, WidgetPageVisibilityOption } from "@bari77/gc-widgets";
+import { WidgetCatalog, WidgetPageVisibilityOption } from "@gamerscommunity-dev/gc-widgets";
 import { GUILD_RANK_LEADER, GUILD_RANK_MEMBER, GUILD_RANK_OFFICER } from "@features/guilds/models/guild.model";
 import { POST_VISIBILITY_PUBLIC } from "@features/guilds/models/game-post.model";
 

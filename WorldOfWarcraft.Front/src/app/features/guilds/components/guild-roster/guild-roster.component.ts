@@ -1,6 +1,6 @@
 import { Component, computed, input, output, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { DecisionPromptComponent, SkeletonComponent } from "@bari77/gc-ui";
+import { DecisionPromptComponent, SkeletonComponent } from "@gamerscommunity-dev/gc-ui";
 import {
     GUILD_RANK_LEADER,
     GUILD_RANK_MEMBER,

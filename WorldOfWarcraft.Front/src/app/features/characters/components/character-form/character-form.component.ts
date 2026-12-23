@@ -4,7 +4,7 @@ import { CharacterUpdateRequestDto } from "@features/characters/dto/character.dt
 import { CharacterCreateRequestDto } from "@features/characters/dto/character-create-request.dto";
 import { Character } from "@features/characters/models/character.model";
 import { CharacterOptions } from "@features/characters/models/character-options.model";
-import { isRichHtmlBlank, RichEditorComponent } from "@bari77/gc-ui";
+import { isRichHtmlBlank, RichEditorComponent } from "@gamerscommunity-dev/gc-ui";
 import { NbButtonModule, NbCheckboxModule, NbInputModule, NbSelectModule } from "@nebular/theme";
 import { GameTermPipe } from "@shared/pipes/game-term.pipe";
 import { WowIconComponent } from "@shared/components/wow-icon/wow-icon.component";

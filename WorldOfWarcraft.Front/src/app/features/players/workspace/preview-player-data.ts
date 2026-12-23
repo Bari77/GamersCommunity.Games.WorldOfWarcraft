@@ -1,4 +1,4 @@
-import { GcGalleryItem, GcLink } from "@bari77/gc-widgets";
+import { GcGalleryItem, GcLink } from "@gamerscommunity-dev/gc-widgets";
 import { Character } from "@features/characters/models/character.model";
 import { mockCharacters, PLAYER_PUBLIC_ID } from "../../../../mocks/catalog/characters";
 import { mockPlayerLinks } from "../../../../mocks/catalog/links";

@@ -12,7 +12,7 @@ npm install
 npm start   # prestart runs `msw init public --save` (mockServiceWorker.js is gitignored)
 ```
 
-Packages: `@bari77/gc-sdk`, `@bari77/gc-msw`, `@bari77/gc-playground` (GitHub Packages).
+Packages: `@gamerscommunity-dev/gc-sdk`, `@gamerscommunity-dev/gc-msw`, `@gamerscommunity-dev/gc-playground` (GitHub Packages).
 
 ### Game-full
 

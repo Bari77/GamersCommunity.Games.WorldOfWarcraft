@@ -5,7 +5,7 @@ import {
     EntityWallEditDirective,
     EntityWallExtrasDirective,
     EntityWallLabels,
-} from "@bari77/gc-widgets";
+} from "@gamerscommunity-dev/gc-widgets";
 import { GuildPostFormComponent } from "@features/guilds/components/guild-post-form/guild-post-form.component";
 import { GamePost } from "@features/guilds/models/game-post.model";
 import { postVisibilityLabel } from "@features/guilds/models/post-visibility";

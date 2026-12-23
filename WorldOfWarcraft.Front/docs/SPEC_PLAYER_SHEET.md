@@ -8,11 +8,11 @@ Pont identité shell ↔ microservice, fiche joueur publique, rails sur la home.
 - **Lien depuis le profil public** : `/users/:platformPublicId` → `Players.Resolve` → `/world-of-warcraft/players/:playerPublicId`.
 - **Identité** : `Player.IdKeycloak` + `Player.PlatformUserPublicId` (index uniques), vérifié auprès de Platform au `Load` (action `Users/Sanctions`) : l'identité envoyée par le front est ignorée. `IdUser` n'est plus renseigné.
 - **Mute LFG** : bannière + masquage UI côté shell ici ; enforcement Consumer dans spec Guilds.
-- **Widgets** : `@bari77/gc-widgets` (grille + hosts), `angular-gridster2` v21.
+- **Widgets** : `@gamerscommunity-dev/gc-widgets` (grille + hosts), `angular-gridster2` v21.
 - **Layout widgets** : JSON opaque dans `Player.LayoutJson` ; visible par tous, éditable par le seul propriétaire.
 - **Workspace multi-pages** : `LayoutJson` porte `{ version: 2, pages: [...] }`. Les tableaux plats v1 sont migrés à la lecture vers la première page.
 - **Médias profil** : `PlayerPicture` / `PlayerVideo` / `PlayerStream` stockent des URL ; `Share` décide de la visibilité publique.
-- **Fédération** : `@bari77/gc-widgets` livre du `.ts` brut, il reste dans `skip` de `federation.config.mjs`.
+- **Fédération** : `@gamerscommunity-dev/gc-widgets` livre du `.ts` brut, il reste dans `skip` de `federation.config.mjs`.
 
 ## B1 — Identité & fiche joueur
 
@@ -37,7 +37,7 @@ Pont identité shell ↔ microservice, fiche joueur publique, rails sur la home.
 
 - [x] `PlayerPicture`, `PlayerVideo`, `PlayerStream` — List (public, filtré sur `Share`) / Create / Update / Delete (propriétaire)
 - [x] Colonne `LayoutJson` sur `Player` — écrite via `Players.Update`, lue par tous
-- [x] `@bari77/gc-widgets` : workspace, grille, catalogue, barre d’édition
+- [x] `@gamerscommunity-dev/gc-widgets` : workspace, grille, catalogue, barre d’édition
 - [x] Widgets : identité, présentation IRL, présentation IG, stats, persos, galerie photo, galerie vidéo, streams, lecteur Twitch, liens
 - [x] Pages par défaut : accueil (verrouillée), personnages, vidéos, photos, liens
 - [x] Remplacer la référence `file:.tmp-packs/...` par la version registry

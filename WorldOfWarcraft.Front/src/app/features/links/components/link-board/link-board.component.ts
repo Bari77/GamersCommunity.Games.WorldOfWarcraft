@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input } from "@angular/core";
-import { LinkListComponent } from "@bari77/gc-widgets";
+import { LinkListComponent } from "@gamerscommunity-dev/gc-widgets";
 import { PlayerLinkStore } from "@features/links/stores/player-link.store";
 
 /** Read-only view: the owner sees exactly what visitors see, and edits from the widget gear. */

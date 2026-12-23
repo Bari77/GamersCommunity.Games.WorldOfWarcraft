@@ -1,5 +1,5 @@
 import { Component, effect, inject, input, output, signal, untracked } from "@angular/core";
-import { SkeletonComponent } from "@bari77/gc-ui";
+import { SkeletonComponent } from "@gamerscommunity-dev/gc-ui";
 import { CharacterCardComponent } from "@features/characters/components/character-card/character-card.component";
 import { CharacterFormComponent } from "@features/characters/components/character-form/character-form.component";
 import { CharacterUpdateRequestDto } from "@features/characters/dto/character.dto";

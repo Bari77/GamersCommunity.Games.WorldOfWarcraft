@@ -1,7 +1,7 @@
 /// <reference types="@angular/localize" />
 
 import { bootstrapApplication } from "@angular/platform-browser";
-import { bootstrapMocks, shouldUseMocks } from "@bari77/gc-playground";
+import { bootstrapMocks, shouldUseMocks } from "@gamerscommunity-dev/gc-playground";
 import { appConfig } from "./app/app.config";
 import { AppComponent } from "./app/app.component";
 import { environment } from "./environments/environment";

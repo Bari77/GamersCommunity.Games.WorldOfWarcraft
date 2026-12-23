@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input } from "@angular/core";
-import { LinkListComponent } from "@bari77/gc-widgets";
+import { LinkListComponent } from "@gamerscommunity-dev/gc-widgets";
 import { GuildLinkStore } from "@features/guilds/stores/guild-link.store";
 
 /** Read-only view: officers see exactly what visitors see, and edit from the widget gear. */

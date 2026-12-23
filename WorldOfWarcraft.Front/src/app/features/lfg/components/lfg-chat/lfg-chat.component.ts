@@ -7,7 +7,7 @@ import {
     LfgChatLabels,
     LfgChatMessage as GcLfgChatMessage,
     LfgChatPosterOption,
-} from "@bari77/gc-widgets";
+} from "@gamerscommunity-dev/gc-widgets";
 import { PlatformAvatarStore } from "@core/stores/platform-avatar.store";
 import { LFG_KIND_RECRUITMENT, LfgKind, LfgMessage } from "@features/lfg/models/lfg-message.model";
 import { LfgChatStore } from "@features/lfg/stores/lfg-chat.store";

@@ -1,7 +1,7 @@
 /// <reference types="@angular/localize" />
 
 import { Routes } from "@angular/router";
-import { provideGameRemoteKernel } from "@bari77/gc-sdk";
+import { provideGameRemoteKernel } from "@gamerscommunity-dev/gc-sdk";
 import { WOW_GAME_ID, WOW_GAME_URL } from "@core/constants/game.constants";
 import { PlatformUsersService } from "@core/services/platform-users.service";
 import { PlatformAvatarStore } from "@core/stores/platform-avatar.store";

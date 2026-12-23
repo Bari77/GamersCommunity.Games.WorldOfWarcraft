@@ -6,12 +6,12 @@ import {
 } from "@angular/core";
 import { provideHttpClient } from "@angular/common/http";
 import { provideRouter, withComponentInputBinding } from "@angular/router";
-import { provideGameRemoteKernel } from "@bari77/gc-sdk";
+import { provideGameRemoteKernel } from "@gamerscommunity-dev/gc-sdk";
 import { WOW_GAME_ID, WOW_GAME_URL } from "@core/constants/game.constants";
 import { PlayersService } from "@features/players/services/players.service";
 import { NbToastrModule } from "@nebular/theme";
 import { environment } from "../environments/environment";
-import { providePlaygroundUi } from "@bari77/gc-playground/ui";
+import { providePlaygroundUi } from "@gamerscommunity-dev/gc-playground/ui";
 import { routes } from "./app.routes";
 
 export const appConfig: ApplicationConfig = {
