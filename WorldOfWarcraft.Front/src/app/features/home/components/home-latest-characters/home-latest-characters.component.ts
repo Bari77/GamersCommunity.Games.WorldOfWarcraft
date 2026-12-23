@@ -1,5 +1,5 @@
 import { Component, input } from "@angular/core";
-import { EntityRowComponent } from "@bari77/gc-ui";
+import { EntityRowComponent } from "@gamerscommunity-dev/gc-ui";
 import { CharacterSummary } from "@features/characters/models/character-summary.model";
 import { WowIconComponent } from "@shared/components/wow-icon/wow-icon.component";
 import { GameTermPipe, gameTerm } from "@shared/pipes/game-term.pipe";

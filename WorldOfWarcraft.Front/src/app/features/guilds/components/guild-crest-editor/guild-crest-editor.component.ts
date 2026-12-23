@@ -1,5 +1,5 @@
 import { Component, computed, input, output, resource } from "@angular/core";
-import { SkeletonComponent } from "@bari77/gc-ui";
+import { SkeletonComponent } from "@gamerscommunity-dev/gc-ui";
 import { CREST_BORDER_COUNT, CREST_EMBLEM_COUNT, GuildCrest } from "@shared/models/guild-crest";
 import { GuildCrestComponent } from "@shared/components/guild-crest/guild-crest.component";
 import { ResourceUtils } from "@shared/utils/resource.utils";

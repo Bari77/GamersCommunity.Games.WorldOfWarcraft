@@ -1,4 +1,4 @@
-import { GcGalleryItem, GcLink } from "@bari77/gc-widgets";
+import { GcGalleryItem, GcLink } from "@gamerscommunity-dev/gc-widgets";
 import { Character } from "@features/characters/models/character.model";
 import { GuildMember } from "@features/guilds/models/guild.model";
 import { WORKSPACE_PREVIEW_GUILD } from "@features/guilds/workspace/preview-guild";

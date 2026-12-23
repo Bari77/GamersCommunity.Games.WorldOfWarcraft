@@ -1,4 +1,4 @@
-import { GcLink } from "@bari77/gc-widgets";
+import { GcLink } from "@gamerscommunity-dev/gc-widgets";
 import { PlayerLinkDto } from "@features/links/dto/player-link.dto";
 
 export class PlayerLink {

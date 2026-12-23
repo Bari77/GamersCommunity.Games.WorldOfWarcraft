@@ -1,4 +1,4 @@
-import { createGatewayListHandler, gatewayUrl } from "@bari77/gc-msw";
+import { createGatewayListHandler, gatewayUrl } from "@gamerscommunity-dev/gc-msw";
 import { CharacterDto } from "@features/characters/dto/character.dto";
 import { CharacterListRequestDto } from "@features/characters/dto/character-list-request.dto";
 import { CharacterCreateRequestDto } from "@features/characters/dto/character-create-request.dto";
@@ -14,7 +14,7 @@ import { GuildSheetDto } from "@features/guilds/dto/guild-sheet.dto";
 import { PlayerLinkDto } from "@features/links/dto/player-link.dto";
 import { PlayerLinkReorderRequestDto } from "@features/links/dto/player-link-reorder-request.dto";
 import { PlayerLinkCreateRequestDto } from "@features/links/dto/player-link-create-request.dto";
-import { PlayerMediaCreateRequestDto, PlayerMediaDto, PlayerMediaListRequestDto } from "@bari77/gc-sdk";
+import { PlayerMediaCreateRequestDto, PlayerMediaDto, PlayerMediaListRequestDto } from "@gamerscommunity-dev/gc-sdk";
 import { PlayerUpdateRequestDto } from "@features/players/dto/player-update-request.dto";
 import { http, HttpResponse } from "msw";
 import { environment } from "../environments/environment";

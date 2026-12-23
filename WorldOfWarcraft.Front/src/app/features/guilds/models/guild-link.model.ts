@@ -1,4 +1,4 @@
-import { GcLink } from "@bari77/gc-widgets";
+import { GcLink } from "@gamerscommunity-dev/gc-widgets";
 import { GuildLinkDto } from "@features/guilds/dto/guild-link.dto";
 
 export class GuildLink {

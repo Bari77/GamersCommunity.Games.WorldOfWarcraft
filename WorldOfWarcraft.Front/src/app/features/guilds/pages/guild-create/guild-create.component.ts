@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, resource, signal } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
-import { SkeletonTextComponent } from "@bari77/gc-ui";
+import { SkeletonTextComponent } from "@gamerscommunity-dev/gc-ui";
 import { WOW_GAME_URL } from "@core/constants/game.constants";
 import { GameMembershipStore } from "@core/stores/game-membership.store";
 import { CharactersService } from "@features/characters/services/characters.service";

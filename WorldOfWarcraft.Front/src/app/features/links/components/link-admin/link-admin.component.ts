@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { GC_LINK_NETWORKS } from "@bari77/gc-widgets";
+import { GC_LINK_NETWORKS } from "@gamerscommunity-dev/gc-widgets";
 import { PlayerLink } from "@features/links/models/player-link.model";
 import { PlayerLinkStore } from "@features/links/stores/player-link.store";
 import { NbButtonModule, NbInputModule, NbSelectModule } from "@nebular/theme";

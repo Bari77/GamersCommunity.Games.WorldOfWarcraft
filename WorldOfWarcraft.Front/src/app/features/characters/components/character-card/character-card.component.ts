@@ -3,7 +3,7 @@ import { Component, computed, input, output } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { Character } from "@features/characters/models/character.model";
 import { roleLabel, specKey, specRole } from "@features/characters/models/spec-roles";
-import { RichContentComponent } from "@bari77/gc-ui";
+import { RichContentComponent } from "@gamerscommunity-dev/gc-ui";
 import { NbButtonModule, NbIconModule } from "@nebular/theme";
 import { GameTermPipe } from "@shared/pipes/game-term.pipe";
 import { GuildCrestComponent } from "@shared/components/guild-crest/guild-crest.component";

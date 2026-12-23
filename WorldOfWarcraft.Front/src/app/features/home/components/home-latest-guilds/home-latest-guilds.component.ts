@@ -1,5 +1,5 @@
 import { Component, input } from "@angular/core";
-import { EntityRowComponent, EntityRowFact } from "@bari77/gc-ui";
+import { EntityRowComponent, EntityRowFact } from "@gamerscommunity-dev/gc-ui";
 import { GuildSummary } from "@features/guilds/models/guild-summary.model";
 import { GuildCrestComponent } from "@shared/components/guild-crest/guild-crest.component";
 import { gameTerm } from "@shared/pipes/game-term.pipe";

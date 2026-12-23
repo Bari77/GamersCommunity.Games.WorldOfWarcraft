@@ -45,7 +45,7 @@ export default withNativeFederation({
                         strictVersion: true,
                         requiredVersion: "auto",
                     },
-                    "@bari77/gc-ui": {
+                    "@gamerscommunity-dev/gc-ui": {
                         singleton: true,
                         strictVersion: true,
                         requiredVersion: "auto",
@@ -58,12 +58,12 @@ export default withNativeFederation({
 
     skip: [
         // Ships raw .ts: the Angular compiler must see it, the federation bundler cannot.
-        "@bari77/gc-sdk",
-        "@bari77/gc-widgets",
-        "@bari77/gc-playground",
-        /^@bari77\/gc-playground\//,
+        "@gamerscommunity-dev/gc-sdk",
+        "@gamerscommunity-dev/gc-widgets",
+        "@gamerscommunity-dev/gc-playground",
+        /^@gamerscommunity-dev\/gc-playground\//,
         // SCSS-only package — bundled via angular.json styles, not federation.
-        "@bari77/gc-theme",
+        "@gamerscommunity-dev/gc-theme",
         "rxjs/ajax",
         "rxjs/fetch",
         "rxjs/testing",

@@ -5,7 +5,7 @@ import {
     MediaGalleryComponent,
     WidgetDefDirective,
     WidgetSettings,
-} from "@bari77/gc-widgets";
+} from "@gamerscommunity-dev/gc-widgets";
 import { Character } from "@features/characters/models/character.model";
 import { GuildApplicationsComponent } from "@features/guilds/components/guild-applications/guild-applications.component";
 import { GuildApplyFormComponent } from "@features/guilds/components/guild-apply-form/guild-apply-form.component";

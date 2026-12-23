@@ -7,7 +7,7 @@ import {
     GUILD_ORIENTATION_PVE,
     guildOrientationLabel,
 } from "@features/guilds/models/guild-orientation";
-import { isRichHtmlBlank, RichEditorComponent } from "@bari77/gc-ui";
+import { isRichHtmlBlank, RichEditorComponent } from "@gamerscommunity-dev/gc-ui";
 import { NbButtonModule, NbInputModule } from "@nebular/theme";
 import { GuildCrestComponent } from "@shared/components/guild-crest/guild-crest.component";
 import { WowIconComponent } from "@shared/components/wow-icon/wow-icon.component";

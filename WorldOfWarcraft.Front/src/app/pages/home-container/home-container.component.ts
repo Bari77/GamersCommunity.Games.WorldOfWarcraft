@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { DecisionPromptComponent, SkeletonTextComponent } from "@bari77/gc-ui";
+import { DecisionPromptComponent, SkeletonTextComponent } from "@gamerscommunity-dev/gc-ui";
 import { CreateSheetWallComponent } from "@shared/components/create-sheet-wall/create-sheet-wall.component";
 import { WOW_GAME_URL } from "@core/constants/game.constants";
 import { GameMembershipStore } from "@core/stores/game-membership.store";
