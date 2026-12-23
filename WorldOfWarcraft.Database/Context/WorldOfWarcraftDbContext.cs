@@ -425,7 +425,8 @@ public partial class WorldOfWarcraftDbContext : DbContext
                 .HasDefaultValueSql("(getdate())")
                 .HasColumnType("datetime");
 
-            entity.HasIndex(e => new { e.IdGuild, e.IdCharacter }, "UQ_GuildMember_Character").IsUnique();
+            // A character belongs to one guild at most.
+            entity.HasIndex(e => e.IdCharacter, "UQ_GuildMember_Character").IsUnique();
 
             entity.HasOne(d => d.IdGuildNavigation).WithMany(p => p.GuildMembers)
                 .HasForeignKey(d => d.IdGuild)

@@ -3,6 +3,7 @@ using GamersCommunity.Core.Exceptions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using WorldOfWarcraft.Database.Context;
+using WorldOfWarcraft.Database.Models;
 
 namespace WorldOfWarcraft.Tests.Integration;
 
@@ -217,6 +218,35 @@ public class GuildLifecycleTests(ConsumerFixture consumer)
         Assert.Equal(removed, await CallsToAsync("Conversations.REMOVE_GUILD_MEMBER"));
         await consumer.SendAsync("Guilds", "Kick", new { guildPublicId = guild, characterPublicId = main }, leader);
         Assert.Equal(removed + 1, await CallsToAsync("Conversations.REMOVE_GUILD_MEMBER"));
+    }
+
+    [IntegrationFact]
+    public async Task The_database_refuses_a_character_in_two_guilds()
+    {
+        var (first, _) = await LoadPlayerAsync();
+        var (second, _) = await LoadPlayerAsync();
+        var founder = await CreateCharacterAsync(first, "Loyal");
+        await consumer.SendAsync("Guilds", "Create", new { entitled = "One", founderCharacterPublicId = founder, orientation = "pvp" }, first);
+        var other = Id(await consumer.SendAsync(
+            "Guilds",
+            "Create",
+            new { entitled = "Two", founderCharacterPublicId = await CreateCharacterAsync(second, "Other"), orientation = "pvp" },
+            second));
+
+        await using var scope = consumer.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<WorldOfWarcraftDbContext>();
+        var membership = await context.GuildMembers.AsNoTracking().FirstAsync(m => m.IdCharacterNavigation.PublicId == founder);
+        context.GuildMembers.Add(new GuildMember
+        {
+            PublicId = Guid.NewGuid(),
+            IdGuild = await context.Guilds.Where(g => g.PublicId == other).Select(g => g.Id).FirstAsync(),
+            IdCharacter = membership.IdCharacter,
+            IdGuildRank = membership.IdGuildRank,
+            CreationDate = DateTime.UtcNow,
+            ModificationDate = DateTime.UtcNow,
+        });
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
     }
 
     private async Task<(Guid Caller, Guid Player)> LoadPlayerAsync()

@@ -816,14 +816,14 @@ namespace WorldOfWarcraft.Database.Migrations
                     b.HasKey("Id")
                         .HasName("PK_GuildMember");
 
-                    b.HasIndex("IdCharacter");
+                    b.HasIndex("IdGuild");
 
                     b.HasIndex("IdGuildRank");
 
                     b.HasIndex("PublicId")
                         .IsUnique();
 
-                    b.HasIndex(new[] { "IdGuild", "IdCharacter" }, "UQ_GuildMember_Character")
+                    b.HasIndex(new[] { "IdCharacter" }, "UQ_GuildMember_Character")
                         .IsUnique();
 
                     b.ToTable("GuildMember", (string)null);
