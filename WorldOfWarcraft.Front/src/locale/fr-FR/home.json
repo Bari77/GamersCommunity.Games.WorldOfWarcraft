@@ -22,7 +22,7 @@
                 "muted": "Vous êtes réduit au silence et ne pouvez pas publier de messages de recrutement.",
                 "newMessages": "Nouveaux messages",
                 "realtime": {
-                    "connecting": "Connexion au chat en direct…",
+                    "connecting": "Connexion en cours…",
                     "offline": "Les mises à jour en direct sont indisponibles. Les nouveaux messages peuvent apparaître avec du retard."
                 }
             },
