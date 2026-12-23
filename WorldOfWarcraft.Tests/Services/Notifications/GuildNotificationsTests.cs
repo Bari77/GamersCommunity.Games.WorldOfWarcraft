@@ -1,10 +1,10 @@
 using GamersCommunity.Core.Notifications;
+using GamersCommunity.Core.Tests;
 using Microsoft.EntityFrameworkCore;
 using WorldOfWarcraft.Consumer.Integration;
 using WorldOfWarcraft.Consumer.Models;
 using WorldOfWarcraft.Database.Context;
 using WorldOfWarcraft.Database.Models;
-using WorldOfWarcraft.Tests.Integration;
 
 namespace WorldOfWarcraft.Tests.Services.Notifications;
 

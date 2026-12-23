@@ -54,13 +54,7 @@ public sealed partial class ModuleBoundaryTests
     {
         ["Services/Data/PlayersService.cs"] = Player,
         ["Services/Data/PlayerLinksService.cs"] = Player,
-        ["Services/Data/PlayerMediaService.cs"] = Player,
-        ["Services/Data/PlayerPicturesService.cs"] = Player,
-        ["Services/Data/PlayerStreamsService.cs"] = Player,
-        ["Services/Data/PlayerVideosService.cs"] = Player,
         ["Services/Data/CharactersService.cs"] = Player,
-        ["Security/PlayerAccounts.cs"] = Player,
-        ["Security/CallerAuth.cs"] = Player,
         ["Integration/PlatformEventsSubscriber.cs"] = Player,
         ["Modules/CharacterDirectory.cs"] = Player,
         ["Services/Data/GuildsService.cs"] = Guild,

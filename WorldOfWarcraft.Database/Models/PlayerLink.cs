@@ -1,8 +1,8 @@
-using GamersCommunity.Core.Database;
+using GamersCommunity.Core.Links;
 
 namespace WorldOfWarcraft.Database.Models;
 
-public partial class PlayerLink : IKeyTable
+public partial class PlayerLink : ILink
 {
     public int Id { get; set; }
 

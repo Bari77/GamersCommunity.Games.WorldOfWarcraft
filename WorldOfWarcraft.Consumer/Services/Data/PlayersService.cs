@@ -1,13 +1,13 @@
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Html;
 using GamersCommunity.Core.Platform;
+using GamersCommunity.Core.Players;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
 using GamersCommunity.Core.Workspaces;
 using Microsoft.EntityFrameworkCore;
 using WorldOfWarcraft.Consumer.Models;
-using WorldOfWarcraft.Consumer.Security;
 using WorldOfWarcraft.Database.Context;
 using WorldOfWarcraft.Database.Models;
 
@@ -54,7 +54,7 @@ public class PlayersService(
 
     private async Task<PlayerSheetDto> LoadAsync(BusMessage message, CancellationToken ct)
     {
-        var player = await PlayerAccounts.GetOrCreateAsync(Context, identities, message, ct);
+        var player = await PlayerAccounts.GetOrCreateAsync<Player>(Context, identities, message, ct);
         return await ToSheetDtoAsync(player.Id, ct);
     }
 
@@ -183,12 +183,12 @@ public class PlayersService(
         var player = await ResolvePlayerAsync(message, ct);
         var sheet = await ToSheetDtoAsync(player.Id, ct);
 
-        var callerId = await CallerAuth.FindPlayerIdAsync(Context, message, ct);
+        var callerId = await CallerAuth.FindPlayerIdAsync<Player>(Context, message, ct);
         if (callerId == player.Id)
             return sheet;
 
         // The owner keeps every page, a friend the friends-only ones, and everybody else the public ones.
-        var visitor = await CallerAuth.FindPlatformUserPublicIdAsync(Context, message, ct);
+        var visitor = await CallerAuth.FindPlatformUserPublicIdAsync<Player>(Context, message, ct);
         return sheet with
         {
             LayoutJson = await PlayerPages.ForVisitorAsync(sheet.LayoutJson, friendsClient, visitor, sheet.PlatformUserPublicId, ct),
@@ -202,7 +202,7 @@ public class PlayersService(
 
         var request = ConsumerParamParser.ToObject<PlayerUpdateRequest>(message.Data);
         var sent = RequestPayload.SentFields(message.Data);
-        var caller = await CallerAuth.RequirePlayerAsync(Context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(Context, message, ct);
         var target = await Context.Players
             .FirstOrDefaultAsync(p => message.PublicId != null && p.PublicId == message.PublicId, ct)
             ?? throw new NotFoundException("NOT_FOUND", "Cannot find ressource");

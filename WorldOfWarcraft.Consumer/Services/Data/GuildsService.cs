@@ -1,6 +1,7 @@
 using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Html;
+using GamersCommunity.Core.Players;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
@@ -110,7 +111,7 @@ public class GuildsService(
             ?? throw new NotFoundException("GUILD_NOT_FOUND", "Guild not found");
 
         // The sheet is public, so an anonymous visitor simply gets no viewer-specific section.
-        var viewer = await CallerAuth.FindPlayerIdAsync(_context, message, ct);
+        var viewer = await CallerAuth.FindPlayerIdAsync<Player>(_context, message, ct);
         var standing = viewer is { } playerId
             ? await GuildAuth.FindStandingAsync(_context, guild.Id, playerId, ct)
             : null;
@@ -324,7 +325,7 @@ public class GuildsService(
             throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
 
         var request = ConsumerParamParser.ToObject<GuildCreateRequest>(message.Data);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
 
         var entitled = (request.Entitled ?? "").Trim();
         if (entitled.Length is < 3 or > 50)
@@ -386,7 +387,7 @@ public class GuildsService(
         var sent = RequestPayload.SentFields(message.Data);
 
         var guild = await RequireGuildAsync(publicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await GuildAuth.RequireStandingAsync(_context, guild.Id, caller.Id, GuildRankCodes.Officer, ct);
 
         // Optional columns officers may want emptied: only their presence in the payload tells
@@ -434,7 +435,7 @@ public class GuildsService(
             throw new BadRequestException("VALIDATION", "Rank must be 'officer' or 'member'; use TransferLeadership for the lead");
 
         var guild = await RequireGuildAsync(request.GuildPublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await GuildAuth.RequireStandingAsync(_context, guild.Id, caller.Id, GuildRankCodes.Leader, ct);
 
         var membership = await RequireMembershipAsync(guild.Id, request.CharacterPublicId, ct);
@@ -455,7 +456,7 @@ public class GuildsService(
 
         var request = ConsumerParamParser.ToObject<GuildMemberTargetRequest>(message.Data);
         var guild = await RequireGuildAsync(request.GuildPublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         var standing = await GuildAuth.RequireStandingAsync(_context, guild.Id, caller.Id, GuildRankCodes.Officer, ct);
 
         var membership = await RequireMembershipAsync(guild.Id, request.CharacterPublicId, ct);
@@ -486,7 +487,7 @@ public class GuildsService(
 
         var request = ConsumerParamParser.ToObject<GuildMemberTargetRequest>(message.Data);
         var guild = await RequireGuildAsync(request.GuildPublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
 
         var membership = await RequireMembershipAsync(guild.Id, request.CharacterPublicId, ct);
         var owner = await characters.OwnerOfAsync(membership.IdCharacter, ct);
@@ -512,7 +513,7 @@ public class GuildsService(
 
         var request = ConsumerParamParser.ToObject<GuildMemberTargetRequest>(message.Data);
         var guild = await RequireGuildAsync(request.GuildPublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await GuildAuth.RequireStandingAsync(_context, guild.Id, caller.Id, GuildRankCodes.Leader, ct);
 
         var successor = await RequireMembershipAsync(guild.Id, request.CharacterPublicId, ct);
@@ -553,7 +554,7 @@ public class GuildsService(
 
         var request = ConsumerParamParser.ToObject<GuildDisbandRequest>(message.Data);
         var guild = await RequireGuildAsync(request.GuildPublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await GuildAuth.RequireStandingAsync(_context, guild.Id, caller.Id, GuildRankCodes.Leader, ct);
 
         var handle = $"{guild.Entitled}#{guild.Discriminator}";

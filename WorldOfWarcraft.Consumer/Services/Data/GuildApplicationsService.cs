@@ -2,6 +2,7 @@ using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Html;
 using GamersCommunity.Core.Platform;
+using GamersCommunity.Core.Players;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
@@ -57,7 +58,7 @@ public class GuildApplicationsService(
             throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
 
         var request = ConsumerParamParser.ToObject<GuildApplicationCreateRequest>(message.Data);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await sanctions.EnsureCanPublishAsync(message, ct);
 
         var text = RichHtml.SanitizeRequired(request.Message);
@@ -105,7 +106,7 @@ public class GuildApplicationsService(
 
     private async Task<List<GuildApplicationDto>> ListMineAsync(BusMessage message, CancellationToken ct)
     {
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
 
         return await Project(_context.GuildApplications.AsNoTracking()
                 .Where(a => a.IdCharacterNavigation.IdPlayer == caller.Id)
@@ -123,7 +124,7 @@ public class GuildApplicationsService(
             .FirstOrDefaultAsync(g => g.PublicId == request.GuildPublicId, ct)
             ?? throw new NotFoundException("GUILD_NOT_FOUND", "Guild not found");
 
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await GuildAuth.RequireStandingAsync(_context, guild.Id, caller.Id, GuildRankCodes.Officer, ct);
 
         var status = string.IsNullOrWhiteSpace(request.Status)
@@ -148,7 +149,7 @@ public class GuildApplicationsService(
         var request = ConsumerParamParser.ToObject<GuildApplicationReviewRequest>(message.Data);
         var application = await RequirePendingAsync(request.PublicId, ct);
 
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         var standing = await GuildAuth.RequireStandingAsync(
             _context, application.IdGuild, caller.Id, GuildRankCodes.Officer, ct);
 
@@ -214,7 +215,7 @@ public class GuildApplicationsService(
 
         var request = ConsumerParamParser.ToObject<GuildApplicationTargetRequest>(message.Data);
         var application = await RequirePendingAsync(request.PublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
 
         var owner = await characters.OwnerOfAsync(application.IdCharacter, ct);
 

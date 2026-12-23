@@ -1,6 +1,7 @@
 using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Platform;
+using GamersCommunity.Core.Players;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Realtime;
 using GamersCommunity.Core.Serialization;
@@ -10,7 +11,6 @@ using Serilog;
 using WorldOfWarcraft.Consumer.Integration;
 using WorldOfWarcraft.Consumer.Models;
 using WorldOfWarcraft.Consumer.Realtime;
-using WorldOfWarcraft.Consumer.Security;
 using WorldOfWarcraft.Database.Context;
 using WorldOfWarcraft.Database.Models;
 
@@ -247,7 +247,7 @@ public class LfgAdsService(
 
         await sanctions.EnsureCanPublishAsync(message, ct);
 
-        var player = await PlayerAccounts.GetOrCreateAsync(_context, identities, message, ct);
+        var player = await PlayerAccounts.GetOrCreateAsync<Player>(_context, identities, message, ct);
         var guild = request.GuildPublicId is { } guildPublicId
             ? await RequirePostableGuildAsync(player.Id, guildPublicId, ct)
             : null;
