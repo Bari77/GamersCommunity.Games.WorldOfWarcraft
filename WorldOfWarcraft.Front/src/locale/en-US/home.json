@@ -22,7 +22,7 @@
                 "muted": "You are muted and cannot post recruitment messages.",
                 "newMessages": "New messages",
                 "realtime": {
-                    "connecting": "Connecting to live LFG chat…",
+                    "connecting": "Connecting…",
                     "offline": "Live updates are unavailable. New messages may appear with a delay."
                 }
             },
