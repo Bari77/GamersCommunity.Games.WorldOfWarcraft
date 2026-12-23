@@ -35,8 +35,8 @@
 
         <fieldset class="crest-editor__parts">
             <legend i18n="@@wow.guild.crest.borders">Border shape</legend>
-            <div class="crest-editor__row">
-                @for (part of borders; track part.index) {
+            <div class="crest-editor__row" [attr.aria-busy]="loading()">
+                @for (part of borders(); track part.index) {
                     <button
                         type="button"
                         class="crest-editor__choice"
@@ -45,12 +45,15 @@
                         [attr.aria-pressed]="part.index === current.border"
                         (click)="pick({ border: part.index })"
                     >
-                        <span
-                            class="crest-editor__art"
-                            [style.backgroundImage]="part.art"
-                            [style.maskImage]="part.art"
-                            [style.backgroundColor]="current.borderColor"
-                        ></span>
+                        @if (loading()) {
+                            <gc-skeleton width="100%" height="100%" />
+                        } @else {
+                            <span
+                                class="crest-editor__art"
+                                [style.--part-art]="part.art"
+                                [style.backgroundColor]="current.borderColor"
+                            ></span>
+                        }
                     </button>
                 }
             </div>
@@ -58,8 +61,8 @@
 
         <fieldset class="crest-editor__parts">
             <legend i18n="@@wow.guild.crest.emblems">Emblem</legend>
-            <div class="crest-editor__grid">
-                @for (part of emblems; track part.index) {
+            <div class="crest-editor__grid" [attr.aria-busy]="loading()">
+                @for (part of emblems(); track part.index) {
                     <button
                         type="button"
                         class="crest-editor__choice"
@@ -68,12 +71,15 @@
                         [attr.aria-pressed]="part.index === current.emblem"
                         (click)="pick({ emblem: part.index })"
                     >
-                        <span
-                            class="crest-editor__art"
-                            [style.backgroundImage]="part.art"
-                            [style.maskImage]="part.art"
-                            [style.backgroundColor]="current.emblemColor"
-                        ></span>
+                        @if (loading()) {
+                            <gc-skeleton width="100%" height="100%" />
+                        } @else {
+                            <span
+                                class="crest-editor__art"
+                                [style.--part-art]="part.art"
+                                [style.backgroundColor]="current.emblemColor"
+                            ></span>
+                        }
                     </button>
                 }
             </div>

@@ -5,6 +5,7 @@
 // A crest is layered the way the game builds a tabard: the faction ring, a background colour,
 // a border shape and an emblem on top. Blizzard ships the shapes uncoloured, so the front end
 // tints them with CSS masks and only needs the raw silhouettes stored here.
+// The crest editor shows every shape at once: parts.json holds them all, so it is one request instead of two hundred.
 
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -44,16 +45,18 @@ async function download(folder, slug, asset) {
     }
     const buffer = Buffer.from(await response.arrayBuffer());
     await writeFile(join(OUTPUT, folder, `${slug}.png`), buffer);
+    return `data:image/png;base64,${buffer.toString("base64")}`;
 }
 
 const failures = [];
+const art = { emblems: [], borders: [], frames: [] };
 let downloaded = 0;
 
 for (const [folder, entries] of Object.entries(groups)) {
     await mkdir(join(OUTPUT, folder), { recursive: true });
     for (const [slug, asset] of entries) {
         try {
-            await download(folder, slug, asset);
+            art[folder].push(await download(folder, slug, asset));
             downloaded += 1;
         } catch (error) {
             failures.push(`${folder}/${slug}: ${error.message}`);
@@ -66,3 +69,5 @@ if (failures.length > 0) {
     console.error(`Failed:\n  ${failures.join("\n  ")}`);
     process.exit(1);
 }
+
+await writeFile(join(OUTPUT, "parts.json"), JSON.stringify({ emblems: art.emblems, borders: art.borders }));

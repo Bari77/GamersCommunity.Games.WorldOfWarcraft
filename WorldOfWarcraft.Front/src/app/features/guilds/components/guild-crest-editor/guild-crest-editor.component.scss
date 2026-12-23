@@ -101,10 +101,12 @@
     display: block;
     width: 100%;
     height: 100%;
+    background-image: var(--part-art);
     background-repeat: no-repeat;
     background-position: center;
     background-size: contain;
     background-blend-mode: multiply;
+    mask-image: var(--part-art);
     mask-repeat: no-repeat;
     mask-position: center;
     mask-size: contain;
