@@ -6,6 +6,7 @@ import {
     EntityWallExtrasDirective,
     EntityWallLabels,
 } from "@gamerscommunity-dev/gc-widgets";
+import { GameMembershipStore } from "@core/stores/game-membership.store";
 import { GuildPostFormComponent } from "@features/guilds/components/guild-post-form/guild-post-form.component";
 import { GamePost } from "@features/guilds/models/game-post.model";
 import { postVisibilityLabel } from "@features/guilds/models/post-visibility";
@@ -33,6 +34,7 @@ export class GuildWallComponent implements OnInit {
     public readonly playerPublicId = input<string | null>(null);
     public readonly moderated = output<void>();
 
+    protected readonly membership = inject(GameMembershipStore);
     protected readonly store = inject(GuildWallStore);
     protected readonly queuedNotice = signal(false);
     protected readonly labels: EntityWallLabels = {

@@ -136,8 +136,13 @@ public class GuildLifecycleTests(ConsumerFixture consumer)
 
         refused = await Assert.ThrowsAsync<RpcException>(() => consumer.SendAsync("LfgAds", "Delete", new { publicId = Id(ad) }, stranger));
         Assert.Equal("FORBIDDEN", refused.Code);
+        await consumer.SendAsync("LfgAds", "Report", new { publicId = Id(ad) }, stranger);
+        Assert.Contains("Reports.Create", await consumer.PlatformCallsAsync());
         await consumer.SendAsync("LfgAds", "Delete", new { publicId = Id(ad) }, PlatformStub.Moderator);
-        Assert.DoesNotContain(Id(ad), Ids(await consumer.SendAsync("LfgAds", "ListRecent", new { kind })));
+        var deleted = Assert.Single((await consumer.SendAsync("LfgAds", "ListRecent", new { kind })).EnumerateArray(), a => Id(a) == Id(ad));
+        Assert.True(deleted.GetProperty("isDeleted").GetBoolean());
+        Assert.Equal("", deleted.GetProperty("body").GetString());
+        Assert.Empty(Ids((await consumer.SendAsync("LfgAds", "Search", new { kind, query = "healer" })).GetProperty("items")));
 
         // Handover, departure, end.
         await consumer.SendAsync("Guilds", "Update", new { sentence = "Hello" }, leader, guild);

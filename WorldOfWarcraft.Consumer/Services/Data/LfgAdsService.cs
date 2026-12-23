@@ -1,5 +1,6 @@
 using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
+using GamersCommunity.Core.Moderation;
 using GamersCommunity.Core.Platform;
 using GamersCommunity.Core.Players;
 using GamersCommunity.Core.Rabbit;
@@ -22,6 +23,8 @@ public class LfgAdsService(
     IPlatformSanctionsClient sanctions,
     IPlatformIdentityClient identities,
     IPlatformModeratorsClient moderators,
+    IPlatformReportsClient reports,
+    IMessageRules rules,
     ILogger logger) : IBusService
 {
     private const int RecentTake = 50;
@@ -49,6 +52,9 @@ public class LfgAdsService(
 
             case "DELETE":
                 return JsonSafe.Serialize(await DeleteAsync(message, ct));
+
+            case "REPORT":
+                return JsonSafe.Serialize(await ReportAsync(message, ct));
         }
 
         throw new InternalServerErrorException("ACTION_NOT_IMPLEMENTED", $"Action {message.Action} not implemented");
@@ -62,14 +68,14 @@ public class LfgAdsService(
 
         var now = DateTime.UtcNow;
         var messages = await ToSummaries(_context.LfgAds.AsNoTracking()
-            .Where(ad => ad.IsActive && ad.ExpiresAt > now && ad.Kind == kind)
+            .Where(ad => ad.ExpiresAt > now && ad.Kind == kind)
             .OrderByDescending(ad => ad.CreationDate)
             .ThenByDescending(ad => ad.PublicId)
             .Take(RecentTake))
             .ToListAsync(ct);
 
         messages.Reverse();
-        return messages;
+        return HideDeleted(messages);
     }
 
     /// <summary>
@@ -101,7 +107,7 @@ public class LfgAdsService(
         var take = request.Take is > 0 and <= RecentTake ? request.Take : RecentTake;
         var now = DateTime.UtcNow;
         var messages = await ToSummaries(_context.LfgAds.AsNoTracking()
-            .Where(ad => ad.IsActive && ad.ExpiresAt > now && ad.Kind == kind)
+            .Where(ad => ad.ExpiresAt > now && ad.Kind == kind)
             .Where(ad =>
                 ad.CreationDate < request.BeforeCreationDate
                 || (ad.CreationDate == request.BeforeCreationDate && ad.PublicId.CompareTo(request.BeforePublicId) < 0))
@@ -111,7 +117,7 @@ public class LfgAdsService(
             .ToListAsync(ct);
 
         messages.Reverse();
-        return messages;
+        return HideDeleted(messages);
     }
 
     /// <summary>
@@ -126,6 +132,7 @@ public class LfgAdsService(
             Body = ad.Body,
             CreationDate = ad.CreationDate,
             ExpiresAt = ad.ExpiresAt,
+            IsDeleted = !ad.IsActive,
             PlayerPublicId = ad.IdPlayerNavigation.PublicId,
             PlatformUserPublicId = ad.IdPlayerNavigation.PlatformUserPublicId ?? Guid.Empty,
             SenderNickname = _context.PlatformUserSnapshots
@@ -155,6 +162,21 @@ public class LfgAdsService(
             ServerName = ad.IdServerNavigation != null ? ad.IdServerNavigation.Entitled : null,
             DirectionName = ad.IdDirectionNavigation != null ? ad.IdDirectionNavigation.Entitled : null,
         });
+
+    /// <summary>
+    /// The chats show where a message was deleted, but nobody may read it, nor who wrote it, in the answer.
+    /// </summary>
+    private static List<LfgAdSummaryDto> HideDeleted(List<LfgAdSummaryDto> messages) =>
+        messages.ConvertAll(message => message.IsDeleted
+            ? new LfgAdSummaryDto
+            {
+                PublicId = message.PublicId,
+                Kind = message.Kind,
+                CreationDate = message.CreationDate,
+                ExpiresAt = message.ExpiresAt,
+                IsDeleted = true,
+            }
+            : message);
 
     /// <summary>
     /// Board listing: same rows as the live rails, but filterable and paged oldest-page-last instead
@@ -207,8 +229,9 @@ public class LfgAdsService(
     }
 
     /// <summary>
-    /// Takes an ad off the public chats, for the moderators of the site or of the game. The row stays,
-    /// inactive: its author still waits for the cooldown, and the ad can be looked up in the database.
+    /// Takes an ad off the public chats, for its author and for the moderators of the site or of the game. The row stays,
+    /// inactive: the chats show that a message was deleted, its author still waits for the cooldown, and the ad
+    /// can be looked up in the database.
     /// </summary>
     private async Task<LfgAdTargetRequest> DeleteAsync(BusMessage message, CancellationToken ct)
     {
@@ -216,23 +239,51 @@ public class LfgAdsService(
             throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
 
         var request = ConsumerParamParser.ToObject<LfgAdTargetRequest>(message.Data);
-        await moderators.EnsureGameModeratorAsync(message, PlatformEventsSubscriber.MicroserviceId, ct);
+        Guid? caller = CallerAuth.RequireKeycloakId(message);
 
-        var ad = await _context.LfgAds.FirstOrDefaultAsync(a => a.PublicId == request.PublicId && a.IsActive, ct)
+        var ad = await _context.LfgAds.Include(a => a.IdPlayerNavigation)
+                .FirstOrDefaultAsync(a => a.PublicId == request.PublicId && a.IsActive, ct)
             ?? throw new NotFoundException("LFG_AD_NOT_FOUND", "Message not found");
+
+        var byAuthor = ad.IdPlayerNavigation.IdKeycloak == caller;
+        if (!byAuthor)
+            await moderators.EnsureGameModeratorAsync(message, PlatformEventsSubscriber.MicroserviceId, ct);
 
         ad.IsActive = false;
         ad.ModificationDate = DateTime.UtcNow;
+        // Withdrawn by its author, an ad leaves the chats at once: only the work of a moderator stays visible.
+        if (byAuthor)
+            ad.ExpiresAt = ad.ModificationDate;
         await _context.SaveChangesAsync(ct);
-        logger.Information("Moderator {Moderator} deleted LFG message {Message}.", message.Caller?.Subject, ad.PublicId);
+        logger.Information("{Role} {Caller} deleted LFG message {Message}.", byAuthor ? "Author" : "Moderator", caller, ad.PublicId);
 
         await realtimePublisher.PublishAsync(
             new LfgMessageDeletedRealtimeEvent
             {
-                Message = new LfgMessageDeletedRealtimePayload { PublicId = ad.PublicId, Kind = ad.Kind },
+                Message = new LfgMessageDeletedRealtimePayload { PublicId = ad.PublicId, Kind = ad.Kind, ByAuthor = byAuthor },
             },
             ct);
 
+        return new LfgAdTargetRequest { PublicId = ad.PublicId };
+    }
+
+    /// <summary>
+    /// Sends a message to the moderators of the site. Any account may report, with or without a player sheet.
+    /// </summary>
+    private async Task<LfgAdTargetRequest> ReportAsync(BusMessage message, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(message.Data))
+            throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
+
+        var request = ConsumerParamParser.ToObject<LfgAdTargetRequest>(message.Data);
+        var ad = await _context.LfgAds.AsNoTracking()
+            .Where(a => a.PublicId == request.PublicId && a.IsActive)
+            .Select(a => new { a.PublicId, a.Body, a.IdPlayerNavigation.PlatformUserPublicId })
+            .FirstOrDefaultAsync(ct);
+        if (ad?.PlatformUserPublicId is not { } author)
+            throw new NotFoundException("LFG_AD_NOT_FOUND", "Message not found");
+
+        await reports.ReportMessageAsync(message, author, "World of Warcraft chat", ad.Body, "/world-of-warcraft", ct);
         return new LfgAdTargetRequest { PublicId = ad.PublicId };
     }
 
@@ -254,6 +305,7 @@ public class LfgAdsService(
 
         var postedAt = DateTime.UtcNow;
         await EnsureNotInCooldownAsync(player.Id, guild?.Id, postedAt, ct);
+        await EnsureFollowsRulesAsync(player.Id, request.Body, postedAt, ct);
 
         var (idServer, idDirection) = await ResolveScopeAsync(player.Id, guild, ct);
 
@@ -375,5 +427,16 @@ public class LfgAdsService(
 
         if (lastPostAt != default && postedAt - lastPostAt < PostCooldown)
             throw new BadRequestException("COOLDOWN", "Please wait before posting another LFG message");
+    }
+
+    private async Task EnsureFollowsRulesAsync(int idPlayer, string body, DateTime postedAt, CancellationToken ct)
+    {
+        var since = postedAt - rules.RepeatWindow;
+        var recent = await _context.LfgAds.AsNoTracking()
+            .Where(ad => ad.IdPlayer == idPlayer && ad.CreationDate > since)
+            .Select(ad => ad.Body)
+            .ToListAsync(ct);
+
+        rules.EnsureAllowed(body, recent);
     }
 }

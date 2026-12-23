@@ -56,11 +56,13 @@ Gouvernance de guilde, mur modéré par les officiers, board LFG avec filtres, e
 | Guilds            | Get, Search                    | ListPostable, Create, Update, SetRank, Kick, Leave, TransferLeadership, Disband |
 | GuildApplications | —                              | Create, ListMine, Withdraw, List, Review                                        |
 | GamePosts         | ListGuildWall                  | Create, ListPending, Moderate, Delete                                           |
-| LfgAds            | ListRecent, ListBefore, Search | Create, Delete                                                                  |
+| LfgAds            | ListRecent, ListBefore, Search | Create, Delete, Report                                                          |
 
 `Users.Sanctions` et `Users.IsGameModerator` restent hors table de routage.
 
-`GamePosts.Delete` est aussi ouvert aux modérateurs du site et du jeu. `LfgAds.Delete` leur est réservé.
+`GamePosts.Delete` est aussi ouvert aux modérateurs du site et du jeu. `LfgAds.Delete` leur est ouvert, ainsi qu'à l'auteur du message.
+
+Tchats publics : `LfgAds.Create` refuse un mot interdit, un lien vers un site inconnu ou un message répété (`MESSAGE_BLOCKED_WORD`, `MESSAGE_LINK`, `MESSAGE_REPEATED` ; listes dans `IMessageRules` de Core, complétées par la section de configuration `MessageRules`). `LfgAds.Report` envoie le message dans la file de signalements de la Platform. Un message supprimé par un modérateur reste dans le fil avec `isDeleted`, sans texte ni auteur ; supprimé par son auteur, il disparaît, et le délai entre deux messages court toujours.
 
 ## Matrice de permissions
 

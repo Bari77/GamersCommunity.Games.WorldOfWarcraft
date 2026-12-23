@@ -465,8 +465,17 @@ export const handlers = [
     http.post(gatewayUrl(environment.apiUrl, "worldofwarcraft", "LfgAds", "actions", "ListBefore"), () =>
         HttpResponse.json([]),
     ),
+    http.post(gatewayUrl(environment.apiUrl, "worldofwarcraft", "LfgAds", "actions", "Delete"), async ({ request }) =>
+        HttpResponse.json(await request.json()),
+    ),
+    http.post(gatewayUrl(environment.apiUrl, "worldofwarcraft", "LfgAds", "actions", "Report"), async ({ request }) =>
+        HttpResponse.json(await request.json()),
+    ),
     http.post(gatewayUrl(environment.apiUrl, "worldofwarcraft", "LfgAds", "actions", "Create"), async ({ request }) => {
         const body = (await request.json()) as { body: string; guildPublicId?: string };
+        if (body.body.includes("://")) {
+            return HttpResponse.json({ Code: "MESSAGE_LINK" }, { status: 500 });
+        }
         const template = body.guildPublicId ? mockRecruitmentMessages[0] : mockLfgMessages[0];
         const summary = mockGuildSummaries.find((guild) => guild.publicId === body.guildPublicId);
         return HttpResponse.json({
@@ -614,6 +623,7 @@ export const handlers = [
             nickname: session.nickname,
             discriminator: session.discriminator,
             avatarUrl: mockPortraitUrl(session.nickname),
+            siteRoles: new URLSearchParams(location.search).has("moderator") ? ["moderator"] : [],
             activeMute: null,
         });
     }),

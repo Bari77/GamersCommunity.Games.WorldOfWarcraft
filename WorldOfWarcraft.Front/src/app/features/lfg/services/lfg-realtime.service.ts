@@ -2,7 +2,9 @@ import { computed, Injectable, signal } from "@angular/core";
 import { LfgMessage } from "@features/lfg/models/lfg-message.model";
 import { environment } from "environments/environment";
 import * as signalR from "@microsoft/signalr";
+import { LfgMessageDeletedPayloadDto } from "../dto/lfg-message-deleted-payload.dto";
 import { LfgMessagePayloadDto } from "../dto/lfg-message-payload.dto";
+import { LfgRealtimeHandler } from "./lfg-realtime-handler";
 
 export type LfgRealtimeStatus = "offline" | "connecting" | "connected";
 
@@ -20,9 +22,9 @@ export class LfgRealtimeService {
 
     private connection: signalR.HubConnection | null = null;
     /** Both chats of the home page share this connection. */
-    private readonly handlers = new Set<(message: LfgMessage) => void>();
+    private readonly handlers = new Set<LfgRealtimeHandler>();
 
-    public async connect(handler: (message: LfgMessage) => void): Promise<void> {
+    public async connect(handler: LfgRealtimeHandler): Promise<void> {
         this.handlers.add(handler);
         if (!environment.hubUrl) {
             this.$status.set("offline");
@@ -59,8 +61,14 @@ export class LfgRealtimeService {
                 guildDiscriminator: payload.guildDiscriminator ?? null,
                 guildCrest: payload.guildCrest ?? null,
             });
-            for (const notify of this.handlers) {
-                notify(message);
+            for (const handler of this.handlers) {
+                handler.created(message);
+            }
+        });
+
+        connection.on("lfg.message.deleted", (payload: LfgMessageDeletedPayloadDto) => {
+            for (const handler of this.handlers) {
+                handler.deleted(payload.publicId, payload.byAuthor ?? false);
             }
         });
 
@@ -85,7 +93,7 @@ export class LfgRealtimeService {
         }
     }
 
-    public async disconnect(handler: (message: LfgMessage) => void): Promise<void> {
+    public async disconnect(handler: LfgRealtimeHandler): Promise<void> {
         this.handlers.delete(handler);
         if (this.handlers.size > 0) {
             return;

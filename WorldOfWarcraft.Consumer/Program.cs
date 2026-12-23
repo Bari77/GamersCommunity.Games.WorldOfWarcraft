@@ -1,6 +1,7 @@
 using GamersCommunity.Core.Games;
 using GamersCommunity.Core.Hosting;
 using GamersCommunity.Core.Logging;
+using GamersCommunity.Core.Moderation;
 using GamersCommunity.Core.Outbox;
 using GamersCommunity.Core.Platform;
 using GamersCommunity.Core.Services;
@@ -36,6 +37,9 @@ public class Program
                 services.AddOptions<AppSettings>().Bind(context.Configuration.GetSection("AppSettings")).ValidateOnStart();
                 services.AddRealtimeEventPublisher();
                 services.AddPlatformRpcClients();
+                services.AddMessageRules(
+                    context.Configuration,
+                    "worldofwarcraft.com", "battle.net", "blizzard.com", "wowhead.com", "raider.io", "warcraftlogs.com", "raidbots.com");
                 services.AddScoped<ICharacterDirectory, CharacterDirectory>();
                 services.AddScoped<ICharacterGuilds, CharacterGuilds>();
                 services.AddScoped<IGuildAds, GuildAds>();

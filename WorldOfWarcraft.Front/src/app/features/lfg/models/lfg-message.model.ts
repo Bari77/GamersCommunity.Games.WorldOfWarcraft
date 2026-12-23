@@ -26,6 +26,7 @@ export class LfgMessage {
         public guildCrest: GuildCrest | null,
         public serverName: string | null,
         public directionName: string | null,
+        public isDeleted = false,
     ) {}
 
     public static fromDto(dto: LfgMessageDto): LfgMessage {
@@ -46,6 +47,7 @@ export class LfgMessage {
             dto.guildCrest ? GuildCrest.fromDto(dto.guildCrest) : null,
             dto.serverName ?? null,
             dto.directionName ?? null,
+            dto.isDeleted ?? false,
         );
     }
 
@@ -61,6 +63,11 @@ export class LfgMessage {
         return this.isGuildAd()
             ? `${this.guildName}#${this.guildDiscriminator}`
             : `${this.senderNickname}#${this.senderDiscriminator}`;
+    }
+
+    /** The same place in the thread, with nothing left to read. Its author still waits for the cooldown. */
+    public asDeleted(): LfgMessage {
+        return Object.assign(Object.create(LfgMessage.prototype) as LfgMessage, this, { body: "", isDeleted: true });
     }
 
     public initial(): string {
