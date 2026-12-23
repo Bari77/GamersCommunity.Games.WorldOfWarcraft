@@ -6,6 +6,8 @@ using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
 using Microsoft.EntityFrameworkCore;
+using Serilog;
+using WorldOfWarcraft.Consumer.Integration;
 using WorldOfWarcraft.Consumer.Models;
 using WorldOfWarcraft.Consumer.Security;
 using WorldOfWarcraft.Database.Context;
@@ -19,7 +21,9 @@ namespace WorldOfWarcraft.Consumer.Services.Data;
 /// </summary>
 public class GamePostsService(
     WorldOfWarcraftDbContext context,
-    IPlatformSanctionsClient sanctions) : IBusService
+    IPlatformSanctionsClient sanctions,
+    IPlatformModeratorsClient moderators,
+    ILogger logger) : IBusService
 {
     private const int MaxTake = 50;
     private const int MaxBodyLength = 4000;
@@ -243,20 +247,34 @@ public class GamePostsService(
 
         var request = ConsumerParamParser.ToObject<GamePostTargetRequest>(message.Data);
         var post = await RequirePostAsync(request.PublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
-
-        if (post.IdPlayer != caller.Id)
-        {
-            if (post.IdGuild is not { } guildId)
-                throw new ForbiddenException("FORBIDDEN", "Only the author can delete this post");
-
-            await GuildAuth.RequireStandingAsync(_context, guildId, caller.Id, GuildRankCodes.Officer, ct);
-        }
+        await EnsureCanDeleteAsync(message, post, ct);
 
         _context.GamePosts.Remove(post);
         await _context.SaveChangesAsync(ct);
 
         return new GamePostTargetRequest { PublicId = post.PublicId };
+    }
+
+    /// <summary>
+    /// Authors delete their own posts, and the guild staff any post of its wall. Moderators of the site or of
+    /// the game delete any post too, even without a player sheet.
+    /// </summary>
+    private async Task EnsureCanDeleteAsync(BusMessage message, GamePost post, CancellationToken ct)
+    {
+        if (await CallerAuth.FindPlayerIdAsync(_context, message, ct) is { } playerId)
+        {
+            if (post.IdPlayer == playerId)
+                return;
+
+            var standing = post.IdGuild is { } guildId
+                ? await GuildAuth.FindStandingAsync(_context, guildId, playerId, ct)
+                : null;
+            if (GuildAuth.CanModerate(standing?.Rank))
+                return;
+        }
+
+        await moderators.EnsureGameModeratorAsync(message, PlatformEventsSubscriber.MicroserviceId, ct);
+        logger.Information("Moderator {Moderator} deletes post {Post}.", message.Caller?.Subject, post.PublicId);
     }
 
     /// <summary>

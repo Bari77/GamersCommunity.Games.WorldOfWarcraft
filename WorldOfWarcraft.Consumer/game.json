@@ -14,7 +14,7 @@
     { "name": "Classes", "public": ["List"] },
     { "name": "Players", "public": ["Get", "Resolve", "Search"], "private": ["Load", "Update"] },
     { "name": "HomeFeed", "public": ["Get"] },
-    { "name": "LfgAds", "public": ["ListRecent", "ListBefore", "Search"], "private": ["Create"] },
+    { "name": "LfgAds", "public": ["ListRecent", "ListBefore", "Search"], "private": ["Create", "Delete"] },
     { "name": "Guilds", "public": ["Get", "Search"], "private": ["ListPostable", "Create", "Update", "SetRank", "Kick", "Leave", "TransferLeadership", "Disband"] },
     { "name": "GuildApplications", "private": ["Create", "ListMine", "Withdraw", "List", "Review"] },
     { "name": "GamePosts", "public": ["ListGuildWall"], "private": ["Create", "ListPending", "Update", "Moderate", "Delete"] },
