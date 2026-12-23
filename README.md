@@ -49,6 +49,11 @@ SQL (host client): `127.0.0.1,14333` / `sa` / `Your_password123`
 Contract: `WorldOfWarcraft.Consumer/game.json` + `contracts/openapi.yaml`.  
 The Shell team wires the remote; WoW does not need to clone the Front.
 
+## Modules
+
+The consumer is one service split into modules, so a feature stays readable and could move out later. Each module writes
+only its own tables; see [docs/MODULES.md](docs/MODULES.md).
+
 ## Deploy
 
 A tag deploys the game's two images, `worldofwarcraft-consumer` and `worldofwarcraft-front` (`.github/workflows/cd.yml`):

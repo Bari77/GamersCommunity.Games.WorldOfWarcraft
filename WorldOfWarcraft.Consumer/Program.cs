@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Serilog;
 using WorldOfWarcraft.Consumer.Configuration;
 using WorldOfWarcraft.Consumer.Integration;
+using WorldOfWarcraft.Consumer.Modules;
 using WorldOfWarcraft.Consumer.Services.Infra;
 using WorldOfWarcraft.Database.Context;
 using WorldOfWarcraft.Database.Seed;
@@ -36,6 +37,9 @@ public class Program
                 services.AddRealtimeEventPublisher();
                 services.AddPlatformRpcClients();
                 services.AddSingleton<IPlatformIdentityClient, PlatformIdentityClient>();
+                services.AddScoped<ICharacterDirectory, CharacterDirectory>();
+                services.AddScoped<ICharacterGuilds, CharacterGuilds>();
+                services.AddScoped<IGuildAds, GuildAds>();
                 services.AddScoped<IGuildWhispers, GuildWhispers>();
                 services.AddScoped<IGuildNotifications, GuildNotifications>();
                 services.Scan(scan => scan

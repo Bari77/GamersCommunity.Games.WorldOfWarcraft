@@ -7,8 +7,8 @@ using GamersCommunity.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using WorldOfWarcraft.Consumer.Configuration;
-using WorldOfWarcraft.Consumer.Integration;
 using WorldOfWarcraft.Consumer.Models;
+using WorldOfWarcraft.Consumer.Modules;
 using WorldOfWarcraft.Consumer.Security;
 using WorldOfWarcraft.Database.Context;
 using WorldOfWarcraft.Database.Models;
@@ -18,7 +18,7 @@ namespace WorldOfWarcraft.Consumer.Services.Data;
 public class CharactersService(
     WorldOfWarcraftDbContext context,
     IOptions<AppSettings> settings,
-    IGuildWhispers whispers)
+    ICharacterGuilds guilds)
     : GenericDataService<WorldOfWarcraftDbContext, Character>(context, "Characters")
 {
     private const int MaxCharactersPerPlayer = 50;
@@ -360,13 +360,8 @@ public class CharactersService(
         character.ModificationDate = DateTime.UtcNow;
         await Context.SaveChangesAsync(ct);
 
-        // The guild channel shows the faction of its leader.
         if (character.IdAlignment != formerAlignment)
-        {
-            var led = await Context.Guilds.AsNoTracking().Where(g => g.IdLeader == character.Id).ToListAsync(ct);
-            foreach (var guild in led)
-                await whispers.OnUpdatedAsync(guild, ct);
-        }
+            await guilds.OnFactionChangedAsync(character.Id, ct);
 
         return await ToDtoAsync(character.Id, ct);
     }
@@ -375,29 +370,10 @@ public class CharactersService(
     {
         var character = await RequireOwnedCharacterAsync(message, ct);
 
-        if (await Context.Guilds.AnyAsync(g => g.IdLeader == character.Id, ct))
-            throw new ForbiddenException("CHARACTER_IS_GUILD_LEADER", "Transfer guild leadership before deleting this character");
+        var leftGuilds = await guilds.StageRemovalAsync(character.Id, ct);
 
         var jobs = await Context.CharacterJobs.Where(j => j.IdCharacter == character.Id).ToListAsync(ct);
         Context.CharacterJobs.RemoveRange(jobs);
-
-        var memberships = await Context.GuildMembers.Where(m => m.IdCharacter == character.Id).ToListAsync(ct);
-        Context.GuildMembers.RemoveRange(memberships);
-
-        var guildIds = memberships.Select(m => m.IdGuild).ToList();
-        var leftGuilds = await Context.Guilds.AsNoTracking()
-            .Where(g => guildIds.Contains(g.Id))
-            .Select(g => new { g.Id, g.PublicId })
-            .ToListAsync(ct);
-
-        Context.GuildApplications.RemoveRange(
-            await Context.GuildApplications.Where(a => a.IdCharacter == character.Id).ToListAsync(ct));
-
-        // What the character reviewed belongs to others: only the reviewer's name goes.
-        foreach (var reviewed in await Context.GuildApplications.Where(a => a.IdReviewer == character.Id).ToListAsync(ct))
-            reviewed.IdReviewer = null;
-        foreach (var moderated in await Context.GamePosts.Where(p => p.IdModerator == character.Id).ToListAsync(ct))
-            moderated.IdModerator = null;
 
         Character? promoted = null;
         if (character.Main)
@@ -415,8 +391,7 @@ public class CharactersService(
         Context.Characters.Remove(character);
         await Context.SaveChangesAsync(ct);
 
-        foreach (var guild in leftGuilds)
-            await whispers.OnMemberLeftAsync(guild.Id, guild.PublicId, character.IdPlayer, ct);
+        await guilds.OnRemovedAsync(leftGuilds, character.IdPlayer, ct);
 
         return new CharacterDeleteResult
         {

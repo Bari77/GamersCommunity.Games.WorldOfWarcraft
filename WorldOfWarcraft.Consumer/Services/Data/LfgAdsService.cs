@@ -305,7 +305,7 @@ public class LfgAdsService(
     /// </summary>
     private async Task<Guild> RequirePostableGuildAsync(int idPlayer, Guid guildPublicId, CancellationToken ct)
     {
-        var guild = await _context.Guilds.FirstOrDefaultAsync(g => g.PublicId == guildPublicId, ct)
+        var guild = await _context.Guilds.AsNoTracking().FirstOrDefaultAsync(g => g.PublicId == guildPublicId, ct)
             ?? throw new NotFoundException("GUILD_NOT_FOUND", "Guild not found");
 
         var allowed = await _context.GuildMembers.AsNoTracking()

@@ -8,6 +8,7 @@ using GamersCommunity.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using WorldOfWarcraft.Consumer.Integration;
 using WorldOfWarcraft.Consumer.Models;
+using WorldOfWarcraft.Consumer.Modules;
 using WorldOfWarcraft.Consumer.Security;
 using WorldOfWarcraft.Consumer.Workspace;
 using WorldOfWarcraft.Database.Context;
@@ -15,7 +16,11 @@ using WorldOfWarcraft.Database.Models;
 
 namespace WorldOfWarcraft.Consumer.Services.Data;
 
-public class GuildsService(WorldOfWarcraftDbContext context, IGuildWhispers whispers) : IBusService
+public class GuildsService(
+    WorldOfWarcraftDbContext context,
+    IGuildWhispers whispers,
+    ICharacterDirectory characters,
+    IGuildAds ads) : IBusService
 {
     private const int MaxSearchTake = 50;
 
@@ -328,12 +333,7 @@ public class GuildsService(WorldOfWarcraftDbContext context, IGuildWhispers whis
         if (entitled.Length is < 3 or > 50)
             throw new BadRequestException("VALIDATION", "Guild name must be between 3 and 50 characters");
 
-        var founder = await _context.Characters
-            .FirstOrDefaultAsync(c => c.PublicId == request.FounderCharacterPublicId, ct)
-            ?? throw new NotFoundException("CHARACTER_NOT_FOUND", "Founding character not found");
-
-        if (founder.IdPlayer != caller.Id)
-            throw new ForbiddenException("FORBIDDEN", "Cannot found a guild with another player's character");
+        var founder = await characters.RequireOwnedAsync(request.FounderCharacterPublicId, caller.Id, ct);
 
         if (await _context.GuildMembers.AnyAsync(m => m.IdCharacter == founder.Id, ct))
             throw new BadRequestException("CHARACTER_ALREADY_GUILDED", "This character already belongs to a guild");
@@ -476,10 +476,7 @@ public class GuildsService(WorldOfWarcraftDbContext context, IGuildWhispers whis
         _context.GuildMembers.Remove(membership);
         await _context.SaveChangesAsync(ct);
 
-        var kicked = await _context.Characters.AsNoTracking()
-            .Where(c => c.Id == membership.IdCharacter)
-            .Select(c => c.IdPlayer)
-            .FirstAsync(ct);
+        var kicked = await characters.OwnerOfAsync(membership.IdCharacter, ct);
         await whispers.OnMemberLeftAsync(guild.Id, guild.PublicId, kicked, ct);
 
         return await GetSheetAsync(GuildMessageFor(message, guild.PublicId), ct);
@@ -495,10 +492,7 @@ public class GuildsService(WorldOfWarcraftDbContext context, IGuildWhispers whis
         var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
 
         var membership = await RequireMembershipAsync(guild.Id, request.CharacterPublicId, ct);
-        var owner = await _context.Characters.AsNoTracking()
-            .Where(c => c.Id == membership.IdCharacter)
-            .Select(c => c.IdPlayer)
-            .FirstAsync(ct);
+        var owner = await characters.OwnerOfAsync(membership.IdCharacter, ct);
 
         if (owner != caller.Id)
             throw new ForbiddenException("FORBIDDEN", "Cannot make another player's character leave");
@@ -569,8 +563,6 @@ public class GuildsService(WorldOfWarcraftDbContext context, IGuildWhispers whis
         if (!string.Equals((request.Confirmation ?? "").Trim(), handle, StringComparison.Ordinal))
             throw new BadRequestException("CONFIRMATION_MISMATCH", "Type the guild handle to confirm");
 
-        await whispers.OnDisbandedAsync(guild.PublicId, ct);
-
         var rosters = await _context.Rosters.Where(r => r.IdGuild == guild.Id).Select(r => r.Id).ToListAsync(ct);
 
         _context.RosterMembers.RemoveRange(
@@ -579,7 +571,7 @@ public class GuildsService(WorldOfWarcraftDbContext context, IGuildWhispers whis
         _context.GuildApplications.RemoveRange(
             await _context.GuildApplications.Where(a => a.IdGuild == guild.Id).ToListAsync(ct));
         _context.GamePosts.RemoveRange(await _context.GamePosts.Where(p => p.IdGuild == guild.Id).ToListAsync(ct));
-        _context.LfgAds.RemoveRange(await _context.LfgAds.Where(a => a.IdGuild == guild.Id).ToListAsync(ct));
+        await ads.StageRemovalAsync(guild.Id, ct);
         _context.GuildLinks.RemoveRange(await _context.GuildLinks.Where(l => l.IdGuild == guild.Id).ToListAsync(ct));
         _context.GuildVips.RemoveRange(await _context.GuildVips.Where(v => v.IdGuild == guild.Id).ToListAsync(ct));
         _context.GuildMembers.RemoveRange(
@@ -587,6 +579,8 @@ public class GuildsService(WorldOfWarcraftDbContext context, IGuildWhispers whis
 
         _context.Guilds.Remove(guild);
         await _context.SaveChangesAsync(ct);
+
+        await whispers.OnDisbandedAsync(guild.PublicId, ct);
 
         return new GuildDisbandResult { PublicId = guild.PublicId, Handle = handle };
     }

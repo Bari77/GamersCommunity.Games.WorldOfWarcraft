@@ -8,6 +8,7 @@ using GamersCommunity.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using WorldOfWarcraft.Consumer.Integration;
 using WorldOfWarcraft.Consumer.Models;
+using WorldOfWarcraft.Consumer.Modules;
 using WorldOfWarcraft.Consumer.Security;
 using WorldOfWarcraft.Database.Context;
 using WorldOfWarcraft.Database.Models;
@@ -18,7 +19,8 @@ public class GuildApplicationsService(
     WorldOfWarcraftDbContext context,
     IPlatformSanctionsClient sanctions,
     IGuildWhispers whispers,
-    IGuildNotifications notifications) : IBusService
+    IGuildNotifications notifications,
+    ICharacterDirectory characters) : IBusService
 {
     private const int MaxMessageLength = 1000;
     private readonly WorldOfWarcraftDbContext _context = context;
@@ -68,12 +70,7 @@ public class GuildApplicationsService(
             .FirstOrDefaultAsync(g => g.PublicId == request.GuildPublicId, ct)
             ?? throw new NotFoundException("GUILD_NOT_FOUND", "Guild not found");
 
-        var character = await _context.Characters.AsNoTracking()
-            .FirstOrDefaultAsync(c => c.PublicId == request.CharacterPublicId, ct)
-            ?? throw new NotFoundException("CHARACTER_NOT_FOUND", "Character not found");
-
-        if (character.IdPlayer != caller.Id)
-            throw new ForbiddenException("FORBIDDEN", "Cannot apply with another player's character");
+        var character = await characters.RequireOwnedAsync(request.CharacterPublicId, caller.Id, ct);
 
         if (await _context.GuildMembers.AnyAsync(m => m.IdCharacter == character.Id, ct))
             throw new BadRequestException("CHARACTER_ALREADY_GUILDED", "This character already belongs to a guild");
@@ -219,10 +216,7 @@ public class GuildApplicationsService(
         var application = await RequirePendingAsync(request.PublicId, ct);
         var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
 
-        var owner = await _context.Characters.AsNoTracking()
-            .Where(c => c.Id == application.IdCharacter)
-            .Select(c => c.IdPlayer)
-            .FirstAsync(ct);
+        var owner = await characters.OwnerOfAsync(application.IdCharacter, ct);
 
         if (owner != caller.Id)
             throw new ForbiddenException("FORBIDDEN", "Cannot withdraw another player's application");
