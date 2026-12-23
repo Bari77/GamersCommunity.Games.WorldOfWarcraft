@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Html;
+using GamersCommunity.Core.Players;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
@@ -9,7 +10,6 @@ using Microsoft.Extensions.Options;
 using WorldOfWarcraft.Consumer.Configuration;
 using WorldOfWarcraft.Consumer.Models;
 using WorldOfWarcraft.Consumer.Modules;
-using WorldOfWarcraft.Consumer.Security;
 using WorldOfWarcraft.Database.Context;
 using WorldOfWarcraft.Database.Models;
 
@@ -276,7 +276,7 @@ public class CharactersService(
             throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
 
         var request = ConsumerParamParser.ToObject<CharacterCreateRequest>(message.Data);
-        var caller = await CallerAuth.RequirePlayerAsync(Context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(Context, message, ct);
 
         var owned = await Context.Characters.CountAsync(c => c.IdPlayer == caller.Id, ct);
         if (owned >= MaxCharactersPerPlayer)
@@ -405,7 +405,7 @@ public class CharactersService(
         if (message.PublicId is not Guid publicId)
             throw new BadRequestException("ID_MANDATORY", "Id mandatory");
 
-        var caller = await CallerAuth.RequirePlayerAsync(Context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(Context, message, ct);
         var character = await Context.Characters.FirstOrDefaultAsync(c => c.PublicId == publicId, ct)
             ?? throw new NotFoundException("NOT_FOUND", "Cannot find ressource");
 

@@ -1,8 +1,8 @@
-using GamersCommunity.Core.Database;
+using GamersCommunity.Core.Players;
 
 namespace WorldOfWarcraft.Database.Models;
 
-public partial class Player : IKeyTable
+public partial class Player : IGamePlayer
 {
     public int Id { get; set; }
 

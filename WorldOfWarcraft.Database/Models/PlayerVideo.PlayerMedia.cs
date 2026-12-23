@@ -1,3 +1,5 @@
+using GamersCommunity.Core.Players;
+
 namespace WorldOfWarcraft.Database.Models;
 
 public partial class PlayerVideo : IPlayerMedia

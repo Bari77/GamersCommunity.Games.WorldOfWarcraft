@@ -2,6 +2,7 @@ using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Html;
 using GamersCommunity.Core.Platform;
+using GamersCommunity.Core.Players;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
@@ -65,7 +66,7 @@ public class GamePostsService(
         var take = request.Take is > 0 and <= MaxTake ? request.Take : 20;
 
         // The wall is public, so an anonymous visitor simply reads the public part of it.
-        var viewer = await CallerAuth.FindPlayerIdAsync(_context, message, ct);
+        var viewer = await CallerAuth.FindPlayerIdAsync<Player>(_context, message, ct);
         var standing = viewer is { } playerId
             ? await GuildAuth.FindStandingAsync(_context, guildId, playerId, ct)
             : null;
@@ -95,7 +96,7 @@ public class GamePostsService(
         var request = ConsumerParamParser.ToObject<GuildWallRequest>(message.Data);
         var guildId = await RequireGuildIdAsync(request.GuildPublicId, ct);
 
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await GuildAuth.RequireStandingAsync(_context, guildId, caller.Id, GuildRankCodes.Officer, ct);
 
         var take = request.Take is > 0 and <= MaxTake ? request.Take : 20;
@@ -112,7 +113,7 @@ public class GamePostsService(
             throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
 
         var request = ConsumerParamParser.ToObject<GamePostCreateRequest>(message.Data);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         await sanctions.EnsureCanPublishAsync(message, ct);
 
         var body = NormalizePostBody(request.Body);
@@ -164,7 +165,7 @@ public class GamePostsService(
 
         var request = ConsumerParamParser.ToObject<GamePostUpdateRequest>(message.Data);
         var post = await RequirePostAsync(request.PublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
 
         if (post.IdPlayer != caller.Id)
             throw new ForbiddenException("FORBIDDEN", "Only the author can edit this post");
@@ -215,7 +216,7 @@ public class GamePostsService(
         if (post.IdGuild is not { } guildId)
             throw new BadRequestException("NOT_A_GUILD_POST", "Only guild posts are moderated by a guild");
 
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
         var standing = await GuildAuth.RequireStandingAsync(
             _context, guildId, caller.Id, GuildRankCodes.Officer, ct);
 
@@ -243,7 +244,7 @@ public class GamePostsService(
 
         var request = ConsumerParamParser.ToObject<GamePostTargetRequest>(message.Data);
         var post = await RequirePostAsync(request.PublicId, ct);
-        var caller = await CallerAuth.RequirePlayerAsync(_context, message, ct);
+        var caller = await CallerAuth.RequirePlayerAsync<Player>(_context, message, ct);
 
         if (post.IdPlayer != caller.Id)
         {

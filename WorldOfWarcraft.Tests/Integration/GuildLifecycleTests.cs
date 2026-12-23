@@ -1,5 +1,6 @@
 using System.Text.Json;
 using GamersCommunity.Core.Exceptions;
+using GamersCommunity.Core.Tests;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using WorldOfWarcraft.Database.Context;
