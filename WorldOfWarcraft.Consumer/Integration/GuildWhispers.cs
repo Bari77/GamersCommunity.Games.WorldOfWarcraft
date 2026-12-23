@@ -110,7 +110,7 @@ public sealed class GuildWhispers(
             .Select(c => c.IdAlignmentNavigation != null ? c.IdAlignmentNavigation.Entitled : null)
             .FirstOrDefaultAsync(ct);
 
-        return GuildWhispersLogo.FromCrest(guild, appSettings.Value.PublicAssetsUrl, faction);
+        return GuildCrestImage.Url(guild, appSettings.Value.PublicAssetsUrl, faction);
     }
 
     private async Task<Guid?> PlatformUserOfCharacterAsync(int characterId, CancellationToken ct)

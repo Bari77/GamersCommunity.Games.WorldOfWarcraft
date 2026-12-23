@@ -188,6 +188,7 @@
                     "defaultConfiguration": "development",
                     "options": {
                         "port": 4201,
+                        "proxyConfig": "proxy.conf.mjs",
                         "prebundle": {
                             "exclude": [
                                 "@bari77/gc-playground",
