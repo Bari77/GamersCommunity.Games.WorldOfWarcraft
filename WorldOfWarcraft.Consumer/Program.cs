@@ -36,7 +36,6 @@ public class Program
                 services.AddOptions<AppSettings>().Bind(context.Configuration.GetSection("AppSettings")).ValidateOnStart();
                 services.AddRealtimeEventPublisher();
                 services.AddPlatformRpcClients();
-                services.AddSingleton<IPlatformIdentityClient, PlatformIdentityClient>();
                 services.AddScoped<ICharacterDirectory, CharacterDirectory>();
                 services.AddScoped<ICharacterGuilds, CharacterGuilds>();
                 services.AddScoped<IGuildAds, GuildAds>();

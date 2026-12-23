@@ -1,6 +1,6 @@
+using GamersCommunity.Core.Platform;
 using GamersCommunity.Core.Rabbit;
 using Microsoft.EntityFrameworkCore;
-using WorldOfWarcraft.Consumer.Integration;
 using WorldOfWarcraft.Database.Context;
 using WorldOfWarcraft.Database.Models;
 

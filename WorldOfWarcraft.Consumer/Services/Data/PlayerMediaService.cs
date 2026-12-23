@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using GamersCommunity.Core.Exceptions;
+using GamersCommunity.Core.Links;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
@@ -24,7 +25,6 @@ public abstract class PlayerMediaService<TEntity>(WorldOfWarcraftDbContext conte
     : GenericDataService<WorldOfWarcraftDbContext, TEntity>(context, table)
     where TEntity : class, IPlayerMedia, new()
 {
-    private const int MaxUrlLength = 500;
     private const int MaxCaptionLength = 150;
     private const int MaxItemsPerPlayer = 200;
 
@@ -94,7 +94,7 @@ public abstract class PlayerMediaService<TEntity>(WorldOfWarcraftDbContext conte
         {
             PublicId = Guid.NewGuid(),
             IdPlayer = caller.Id,
-            Url = ValidateUrl(request.Url),
+            Url = LinkFields.RequireUrl(request.Url),
             Caption = NormalizeCaption(request.Caption),
             Share = request.Share,
             CreationDate = DateTime.UtcNow,
@@ -116,7 +116,7 @@ public abstract class PlayerMediaService<TEntity>(WorldOfWarcraftDbContext conte
         var (entity, owner) = await RequireOwnedAsync(message, ct);
 
         if (request.Url is not null)
-            entity.Url = ValidateUrl(request.Url);
+            entity.Url = LinkFields.RequireUrl(request.Url);
         if (request.Caption is not null)
             entity.Caption = NormalizeCaption(request.Caption);
         if (request.Share is bool share)
@@ -165,23 +165,6 @@ public abstract class PlayerMediaService<TEntity>(WorldOfWarcraftDbContext conte
         Share = entity.Share,
         CreationDate = entity.CreationDate,
     };
-
-    private static string ValidateUrl(string url)
-    {
-        var value = url?.Trim() ?? string.Empty;
-
-        if (value.Length == 0)
-            throw new BadRequestException("URL_MANDATORY", "A URL is required");
-        if (value.Length > MaxUrlLength)
-            throw new BadRequestException("URL_TOO_LONG", $"URL cannot exceed {MaxUrlLength} characters");
-        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)
-            || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
-        {
-            throw new BadRequestException("URL_INVALID", "URL must be an absolute http(s) address");
-        }
-
-        return value;
-    }
 
     private static string? NormalizeCaption(string? caption)
     {

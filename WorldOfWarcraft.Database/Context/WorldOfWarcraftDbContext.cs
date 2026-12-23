@@ -1,4 +1,5 @@
 using GamersCommunity.Core.Outbox;
+using GamersCommunity.Core.Platform;
 using Microsoft.EntityFrameworkCore;
 using WorldOfWarcraft.Database.Models;
 
@@ -84,6 +85,7 @@ public partial class WorldOfWarcraftDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.AddOutbox();
+        modelBuilder.AddPlatformUserSnapshots();
 
         modelBuilder.Entity<Alignment>(entity =>
         {
@@ -544,19 +546,6 @@ public partial class WorldOfWarcraftDbContext : DbContext
             entity.Property(e => e.ModificationDate)
                 .HasDefaultValueSql("(getdate())")
                 .HasColumnType("datetime");
-        });
-
-        modelBuilder.Entity<PlatformUserSnapshot>(entity =>
-        {
-            entity.ToTable("PlatformUserSnapshot");
-
-            entity.HasKey(e => e.PlatformUserPublicId);
-
-            entity.Property(e => e.PlatformUserPublicId).ValueGeneratedNever();
-            entity.Property(e => e.Nickname).HasMaxLength(50);
-            entity.Property(e => e.Discriminator).HasMaxLength(8);
-            entity.Property(e => e.AvatarUrl).HasMaxLength(512);
-            entity.Property(e => e.UpdatedAt).HasColumnType("datetime");
         });
 
         modelBuilder.Entity<Player>(entity =>

@@ -1,16 +1,15 @@
-using System.Text.Json;
 using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Html;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
+using GamersCommunity.Core.Workspaces;
 using Microsoft.EntityFrameworkCore;
 using WorldOfWarcraft.Consumer.Integration;
 using WorldOfWarcraft.Consumer.Models;
 using WorldOfWarcraft.Consumer.Modules;
 using WorldOfWarcraft.Consumer.Security;
-using WorldOfWarcraft.Consumer.Workspace;
 using WorldOfWarcraft.Database.Context;
 using WorldOfWarcraft.Database.Models;
 
@@ -26,8 +25,6 @@ public class GuildsService(
 
     /// <summary>Cap of the in-game guild progression, kept loose so an expansion needs no release.</summary>
     private const int MaxGuildLevel = 100;
-
-    private const int MaxLayoutLength = 32000;
 
     /// <summary>Highest crest part shipped in <c>public/wow-crests</c>.</summary>
     private const int MaxCrestEmblem = 195;
@@ -169,7 +166,7 @@ public class GuildsService(
     {
         var weight = GuildAuth.Weight(viewerRank);
 
-        return WorkspaceVisibility.Filter(
+        return WorkspaceLayout.Filter(
             layoutJson,
             visibility => visibility is null
                           || visibility == GamePostVisibilityCodes.Public
@@ -411,7 +408,7 @@ public class GuildsService(
         if (sent.Contains(nameof(GuildUpdateRequest.LayoutJson)))
         {
             await GuildAuth.RequireStandingAsync(_context, guild.Id, caller.Id, GuildRankCodes.Leader, ct);
-            guild.LayoutJson = NormalizeLayout(request.LayoutJson);
+            guild.LayoutJson = WorkspaceLayout.Normalize(request.LayoutJson);
         }
 
         guild.ModificationDate = DateTime.UtcNow;
@@ -755,31 +752,5 @@ public class GuildsService(
             throw new BadRequestException("INVALID_CREST", "Crest colours must look like #rrggbb");
 
         return color;
-    }
-
-    /// <summary>
-    /// Same contract as the player sheet: the layout is opaque to the back end, which only checks
-    /// that it is JSON of a sane size so a corrupt payload cannot break every visitor's page.
-    /// </summary>
-    private static string? NormalizeLayout(string? layoutJson)
-    {
-        if (string.IsNullOrWhiteSpace(layoutJson))
-            return null;
-
-        if (layoutJson.Length > MaxLayoutLength)
-            throw new BadRequestException("LAYOUT_TOO_LARGE", "Layout payload is too large");
-
-        try
-        {
-            using var document = JsonDocument.Parse(layoutJson);
-            if (document.RootElement.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array))
-                throw new BadRequestException("LAYOUT_INVALID", "Layout must be a JSON object or array");
-        }
-        catch (JsonException)
-        {
-            throw new BadRequestException("LAYOUT_INVALID", "Layout must be a JSON object or array");
-        }
-
-        return layoutJson;
     }
 }

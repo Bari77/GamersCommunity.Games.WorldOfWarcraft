@@ -1,15 +1,13 @@
-using System.Text.Json;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Html;
 using GamersCommunity.Core.Platform;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
 using GamersCommunity.Core.Services;
+using GamersCommunity.Core.Workspaces;
 using Microsoft.EntityFrameworkCore;
-using WorldOfWarcraft.Consumer.Integration;
 using WorldOfWarcraft.Consumer.Models;
 using WorldOfWarcraft.Consumer.Security;
-using WorldOfWarcraft.Consumer.Workspace;
 using WorldOfWarcraft.Database.Context;
 using WorldOfWarcraft.Database.Models;
 
@@ -21,7 +19,6 @@ public class PlayersService(
     IPlatformIdentityClient identities)
     : GenericDataService<WorldOfWarcraftDbContext, Player>(context, "Players")
 {
-    private const int MaxLayoutLength = 32000;
     private const int MaxSearchTake = 50;
 
     /// <summary>Ceilings loose enough for any expansion, tight enough to reject a typo.</summary>
@@ -190,31 +187,12 @@ public class PlayersService(
         if (callerId == player.Id)
             return sheet;
 
-        return sheet with { LayoutJson = await FilterPagesAsync(sheet, message, ct) };
-    }
-
-    /// <summary>
-    /// Drops the pages the visitor is not part of the audience of. The owner keeps them all, a
-    /// friend keeps the friends-only ones, and everybody else only sees the public ones.
-    /// </summary>
-    private async Task<string?> FilterPagesAsync(PlayerSheetDto sheet, BusMessage message, CancellationToken ct)
-    {
-        var friends = false;
-        if (WorkspaceVisibility.Mentions(sheet.LayoutJson, PageVisibilityCodes.Friends))
+        // The owner keeps every page, a friend the friends-only ones, and everybody else the public ones.
+        var visitor = await CallerAuth.FindPlatformUserPublicIdAsync(Context, message, ct);
+        return sheet with
         {
-            var visitor = await CallerAuth.FindPlatformUserPublicIdAsync(Context, message, ct);
-            if (visitor is { } visitorPublicId)
-                friends = await friendsClient.AreFriendsAsync(visitorPublicId, sheet.PlatformUserPublicId, ct);
-        }
-
-        return WorkspaceVisibility.Filter(
-            sheet.LayoutJson,
-            visibility => visibility switch
-            {
-                PageVisibilityCodes.Friends => friends,
-                PageVisibilityCodes.Private => false,
-                _ => true,
-            });
+            LayoutJson = await PlayerPages.ForVisitorAsync(sheet.LayoutJson, friendsClient, visitor, sheet.PlatformUserPublicId, ct),
+        };
     }
 
     private async Task<PlayerSheetDto> UpdateSheetAsync(BusMessage message, CancellationToken ct)
@@ -247,39 +225,12 @@ public class PlayersService(
         }
 
         if (sent.Contains(nameof(PlayerUpdateRequest.LayoutJson)))
-            target.LayoutJson = NormalizeLayout(request.LayoutJson ?? "");
+            target.LayoutJson = WorkspaceLayout.Normalize(request.LayoutJson);
 
         target.ModificationDate = DateTime.UtcNow;
         await Context.SaveChangesAsync(ct);
 
         return await ToSheetDtoAsync(target.Id, ct);
-    }
-
-    /// <summary>
-    /// The widget catalog lives in the front, so the layout is stored opaquely.
-    /// Only the shape (a JSON object for the paged workspace, or the legacy flat
-    /// array) and a size ceiling are enforced here.
-    /// </summary>
-    private static string? NormalizeLayout(string layoutJson)
-    {
-        if (string.IsNullOrWhiteSpace(layoutJson))
-            return null;
-
-        if (layoutJson.Length > MaxLayoutLength)
-            throw new BadRequestException("LAYOUT_TOO_LARGE", "Layout payload is too large");
-
-        try
-        {
-            using var document = JsonDocument.Parse(layoutJson);
-            if (document.RootElement.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array))
-                throw new BadRequestException("LAYOUT_INVALID", "Layout must be a JSON object or array");
-        }
-        catch (JsonException)
-        {
-            throw new BadRequestException("LAYOUT_INVALID", "Layout must be a JSON object or array");
-        }
-
-        return layoutJson;
     }
 
     private static string? NormalizePresentation(string? value)
