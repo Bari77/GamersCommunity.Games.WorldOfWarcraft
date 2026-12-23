@@ -1,18 +1,23 @@
 import { Component, computed, inject, signal } from "@angular/core";
+import { RouterLink } from "@angular/router";
 import { DecisionPromptComponent, SkeletonTextComponent } from "@bari77/gc-ui";
 import { CreateSheetWallComponent } from "@shared/components/create-sheet-wall/create-sheet-wall.component";
+import { WOW_GAME_URL } from "@core/constants/game.constants";
 import { GameMembershipStore } from "@core/stores/game-membership.store";
 import { HomeLatestCharactersComponent } from "@features/home/components/home-latest-characters/home-latest-characters.component";
 import { HomeLatestGuildsComponent } from "@features/home/components/home-latest-guilds/home-latest-guilds.component";
 import { LfgChatComponent } from "@features/lfg/components/lfg-chat/lfg-chat.component";
 import { HomeFeedStore } from "@features/home/stores/home-feed.store";
-import { NbCardModule } from "@nebular/theme";
+import { NbButtonModule, NbCardModule, NbIconModule } from "@nebular/theme";
 
 @Component({
     standalone: true,
     selector: "wow-home-container",
     imports: [
+        RouterLink,
+        NbButtonModule,
         NbCardModule,
+        NbIconModule,
         LfgChatComponent,
         HomeLatestCharactersComponent,
         HomeLatestGuildsComponent,
@@ -27,6 +32,8 @@ import { NbCardModule } from "@nebular/theme";
 export class HomeContainerComponent {
     public readonly store = inject(HomeFeedStore);
     public readonly membership = inject(GameMembershipStore);
+
+    public readonly foundGuildLink = `${WOW_GAME_URL}/guilds/new`;
 
     /** Creating the sheet reloads the whole page, so the feed goes back to skeletons meanwhile. */
     public readonly feedLoading = computed(() => this.store.loading() || this.membership.creating());

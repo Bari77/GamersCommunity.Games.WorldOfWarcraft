@@ -1,0 +1,55 @@
+<section class="guild-create-page gc-enter">
+    <nb-card>
+        <nb-card-header>
+            <h1 class="guild-create-page__title gc-display" i18n="@@wow.guild.create.title">Found a guild</h1>
+            <p class="guild-create-page__subtitle" i18n="@@wow.guild.create.subtitle">
+                Pick a character, name your guild, and it is ready to welcome its first members.
+            </p>
+        </nb-card-header>
+
+        <nb-card-body>
+            @if (loading()) {
+                <gc-skeleton-text [lines]="6" />
+            } @else if (!membership.isAuthenticated()) {
+                <div class="guild-create-page__step">
+                    <p i18n="@@wow.guild.create.login">You need an account to found a guild.</p>
+                    <a href="/users/login" nbButton status="primary">
+                        <span i18n="@@wow.guild.directory.loginToFound">Log in to found a guild</span>
+                    </a>
+                </div>
+            } @else if (membership.needsSheet()) {
+                <wow-create-sheet-wall [message]="sheetWallMessage" />
+            } @else if (charactersFailed()) {
+                <div class="guild-create-page__step">
+                    <p i18n="@@wow.guild.create.charactersFailed">Your characters could not be loaded.</p>
+                    <button nbButton status="basic" type="button" (click)="myCharacters.reload()">
+                        <span i18n="@@wow.guild.create.retry">Try again</span>
+                    </button>
+                </div>
+            } @else if (candidates().length === 0) {
+                <div class="guild-create-page__step">
+                    @if (noCharacter()) {
+                        <p i18n="@@wow.guild.directory.noCharacter">
+                            A guild is founded by a character. Create one on your profile first.
+                        </p>
+                    } @else {
+                        <p i18n="@@wow.guild.directory.noFreeCharacter">
+                            All your characters already belong to a guild. Create a new one to found a guild.
+                        </p>
+                    }
+                    <a nbButton status="primary" [routerLink]="sheetLink">
+                        <span i18n="@@wow.guild.directory.createCharacter">Create a character</span>
+                    </a>
+                </div>
+            } @else {
+                <wow-guild-create-form
+                    [candidates]="candidates()"
+                    [founder]="character() ?? null"
+                    [saving]="saving()"
+                    [errorCode]="errorCode()"
+                    (create)="onCreate($event)"
+                />
+            }
+        </nb-card-body>
+    </nb-card>
+</section>

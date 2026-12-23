@@ -15,6 +15,14 @@ wow-create-sheet-wall {
     grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
 }
 
+.wow-home__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+}
+
 .wow-home__rail--wide {
     grid-column: 1 / -1;
 }

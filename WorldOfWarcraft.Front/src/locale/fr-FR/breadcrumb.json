@@ -2,6 +2,7 @@
     "wow": {
         "breadcrumb": {
             "guild": "Guilde",
+            "guildCreate": "Fonder une guilde",
             "player": "Joueur",
             "search": "Recherche"
         }

@@ -27,6 +27,7 @@ Gouvernance de guilde, mur modéré par les officiers, board LFG avec filtres, e
 - [x] `GuildApplications` : Create / ListMine / Withdraw / List / Review
 - [x] Projections `Characters` et `HomeFeed` rebranchées sur `GuildMember`
 - [x] Front : annuaire `/world-of-warcraft/guilds`, fiche enrichie
+- [x] Front : page `/world-of-warcraft/guilds/new` pour fonder une guilde, ouverte depuis l'accueil, l'onglet Guildes et les cartes de personnage (`?character=`)
 
 ## C2 — Mur de guilde modéré
 

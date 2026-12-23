@@ -2,18 +2,14 @@ import { Component, computed, effect, inject, resource, signal } from "@angular/
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, ParamMap, Router, RouterLink } from "@angular/router";
-import { SkeletonComponent, SkeletonTextComponent } from "@bari77/gc-ui";
+import { SkeletonComponent } from "@bari77/gc-ui";
 import { WOW_GAME_URL } from "@core/constants/game.constants";
 import { GameMembershipStore } from "@core/stores/game-membership.store";
 import { CharacterOptions } from "@features/characters/models/character-options.model";
-import { Character } from "@features/characters/models/character.model";
 import { CharactersService } from "@features/characters/services/characters.service";
-import { GuildCreateFormComponent } from "@features/guilds/components/guild-create-form/guild-create-form.component";
-import { GuildCreateRequestDto } from "@features/guilds/dto/guild-create-request.dto";
 import { GuildApplication } from "@features/guilds/models/guild-application.model";
 import { GUILD_ORIENTATION_OPTIONS, guildOrientationLabel } from "@features/guilds/models/guild-orientation";
 import { GuildApplicationsService } from "@features/guilds/services/guild-applications.service";
-import { GuildsService } from "@features/guilds/services/guilds.service";
 import { SearchCriteria } from "@features/search/models/search-criteria.model";
 import { GlobalSearchStore, SearchScope } from "@features/search/stores/global-search.store";
 import {
@@ -24,7 +20,6 @@ import {
     NbInputModule,
     NbSelectModule,
 } from "@nebular/theme";
-import { CreateSheetWallComponent } from "@shared/components/create-sheet-wall/create-sheet-wall.component";
 import { GuildCrestComponent } from "@shared/components/guild-crest/guild-crest.component";
 import { WowIconComponent } from "@shared/components/wow-icon/wow-icon.component";
 import { GameTermPipe } from "@shared/pipes/game-term.pipe";
@@ -94,9 +89,6 @@ function readText(value: string | null): string | null {
         NbInputModule,
         NbSelectModule,
         SkeletonComponent,
-        SkeletonTextComponent,
-        CreateSheetWallComponent,
-        GuildCreateFormComponent,
         GuildCrestComponent,
         WowIconComponent,
     ],
@@ -113,19 +105,14 @@ export class GlobalSearchComponent {
     protected readonly minIlvlPlaceholder = $localize`:@@wow.search.minIlvl:Min. item level`;
     protected readonly minMembersPlaceholder = $localize`:@@wow.search.minMembers:Min. members`;
     protected readonly tabsLabel = $localize`:@@wow.search.tabsLabel:Result type`;
-    protected readonly sheetWallMessage = $localize`:@@wow.guild.directory.sheetWall:Create your player profile to found a guild or apply to one.`;
     protected readonly orientationOptions = GUILD_ORIENTATION_OPTIONS;
     protected readonly orientationLabel = guildOrientationLabel;
     protected readonly resultPlaceholders = [0, 1, 2];
-    protected readonly sheetLink = `${WOW_GAME_URL}/sheet`;
+    protected readonly foundGuildLink = `${WOW_GAME_URL}/guilds/new`;
 
     /** Bound to the in-page field, which only commits to the URL on submit. */
     protected readonly term = signal("");
     protected readonly moreOpen = signal(false);
-    protected readonly creating = signal(false);
-    protected readonly createErrorCode = signal<string | null>(null);
-    protected readonly formOpen = signal(false);
-    protected readonly founder = signal<string | null>(null);
 
     protected readonly options = resource({
         loader: () => firstValueFrom(this.characters.options()),
@@ -206,16 +193,6 @@ export class GlobalSearchComponent {
         );
     });
 
-    protected readonly candidates = computed(() =>
-        this.myCharacters.value().filter((character) => character.guildPublicId === null),
-    );
-
-    protected readonly noCharacter = computed(() => this.myCharacters.value().length === 0);
-
-    protected readonly loadingCandidates = computed(
-        () => this.membership.loading() || ResourceUtils.isPending(this.myCharacters),
-    );
-
     protected readonly pendingApplications = computed(() =>
         this.myApplications.hasValue()
             ? this.myApplications.value().filter((application) => application.isPending())
@@ -225,7 +202,6 @@ export class GlobalSearchComponent {
     private readonly moreDismissed = signal(false);
     private readonly characters = inject(CharactersService);
     private readonly applications = inject(GuildApplicationsService);
-    private readonly guilds = inject(GuildsService);
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
     private readonly queryParams = toSignal(this.route.queryParamMap);
@@ -242,13 +218,6 @@ export class GlobalSearchComponent {
         if (this.extraCount() === 0) {
             this.moreDismissed.set(false);
         }
-    });
-
-    private readonly myCharacters = resource({
-        params: () =>
-            this.formOpen() && this.scope() === "guilds" ? (this.membership.playerPublicId() ?? undefined) : undefined,
-        loader: ({ params }) => firstValueFrom(this.characters.listByPlayer(params)),
-        defaultValue: [] as Character[],
     });
 
     private readonly myApplications = resource({
@@ -274,11 +243,6 @@ export class GlobalSearchComponent {
 
         const criteria = this.readCriteria(params);
         this.term.set(criteria.query);
-        const founder = params.get("found");
-        this.founder.set(founder);
-        if (founder && criteria.scope === "guilds") {
-            this.formOpen.set(true);
-        }
 
         if (!params.has("server") && !this.suppressDefaults()) {
             const serverId = this.inferredServer();
@@ -305,13 +269,7 @@ export class GlobalSearchComponent {
     }
 
     protected setScope(scope: SearchScope): void {
-        if (scope !== "guilds") {
-            this.formOpen.set(false);
-        }
-        this.patchCriteria({
-            type: scope === "all" ? null : scope,
-            ...(scope === "guilds" ? {} : { found: null }),
-        });
+        this.patchCriteria({ type: scope === "all" ? null : scope });
     }
 
     protected setServer(idServer: number | null): void {
@@ -425,28 +383,6 @@ export class GlobalSearchComponent {
             main: null,
             guild: null,
         });
-    }
-
-    protected closeForm(): void {
-        this.formOpen.set(false);
-        this.founder.set(null);
-        if (this.route.snapshot.queryParamMap.has("found")) {
-            this.patchCriteria({ found: null });
-        }
-    }
-
-    protected async onCreate(request: GuildCreateRequestDto): Promise<void> {
-        this.creating.set(true);
-        this.createErrorCode.set(null);
-        try {
-            const sheet = await firstValueFrom(this.guilds.create(request));
-            this.formOpen.set(false);
-            await this.router.navigate([`${WOW_GAME_URL}/guilds`, sheet.publicId]);
-        } catch (err: unknown) {
-            this.createErrorCode.set((err as { error?: { Code?: string } })?.error?.Code ?? "UNKNOWN");
-        } finally {
-            this.creating.set(false);
-        }
     }
 
     protected guildLink(publicId: string): string[] {

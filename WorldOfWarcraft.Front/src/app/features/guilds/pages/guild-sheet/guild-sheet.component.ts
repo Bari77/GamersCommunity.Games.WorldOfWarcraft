@@ -27,7 +27,7 @@ import {
     GUILD_WORKSPACE_ROW_HEIGHT,
 } from "@features/guilds/workspace/widget-catalog";
 import { WowGuildWidgetTemplateHostComponent } from "@features/guilds/workspace/widget-template-host.component";
-import { NbCardModule } from "@nebular/theme";
+import { NbCardModule, NbToastrService } from "@nebular/theme";
 import { ResourceUtils } from "@shared/utils/resource.utils";
 import { firstValueFrom } from "rxjs";
 
@@ -99,6 +99,7 @@ export class GuildSheetComponent implements OnInit {
 
     private readonly characters = inject(CharactersService);
     private readonly router = inject(Router);
+    private readonly toastr = inject(NbToastrService);
 
     public constructor() {
         effect(() => {
@@ -122,6 +123,17 @@ export class GuildSheetComponent implements OnInit {
             this.editing.set(false);
         } else {
             this.saveFailed.set(true);
+        }
+    }
+
+    /** The panel only stays open on a refusal, which it explains next to its fields. */
+    protected async onSaveSettings(request: GuildUpdateRequestDto): Promise<void> {
+        if (await this.store.updateProfile(request)) {
+            this.settingsOpen.set(false);
+            this.toastr.success(
+                $localize`:@@wow.guild.admin.savedHint:The guild page is up to date.`,
+                $localize`:@@wow.guild.admin.saved:Changes saved`,
+            );
         }
     }
 

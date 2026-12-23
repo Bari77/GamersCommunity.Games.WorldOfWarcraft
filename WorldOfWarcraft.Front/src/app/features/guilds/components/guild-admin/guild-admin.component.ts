@@ -19,6 +19,7 @@ export class GuildAdminComponent {
     public readonly errorCode = input<string | null>(null);
 
     public readonly save = output<GuildUpdateRequestDto>();
+    public readonly cancel = output<void>();
     public readonly disband = output<string>();
 
     protected readonly entitled = signal("");
@@ -34,20 +35,8 @@ export class GuildAdminComponent {
         () => !this.saving() && this.confirmation().trim() === this.sheet().handleLabel(),
     );
 
-    public constructor() {
-        effect(() => {
-            const sheet = this.sheet();
-            untracked(() => {
-                this.entitled.set(sheet.entitled);
-                this.crest.set(sheet.crest);
-            });
-        });
-    }
-
-    /**
-     * Only the touched fields are sent: an absent field keeps its value.
-     */
-    protected submit(): void {
+    /** Only the touched fields are sent: an absent field keeps its value. Null when nothing was touched. */
+    protected readonly changes = computed<GuildUpdateRequestDto | null>(() => {
         const sheet = this.sheet();
         const request: GuildUpdateRequestDto = {};
 
@@ -61,7 +50,22 @@ export class GuildAdminComponent {
             request.crest = this.crest().toDto();
         }
 
-        if (Object.keys(request).length > 0) {
+        return Object.keys(request).length > 0 ? request : null;
+    });
+
+    public constructor() {
+        effect(() => {
+            const sheet = this.sheet();
+            untracked(() => {
+                this.entitled.set(sheet.entitled);
+                this.crest.set(sheet.crest);
+            });
+        });
+    }
+
+    protected submit(): void {
+        const request = this.changes();
+        if (request) {
             this.save.emit(request);
         }
     }

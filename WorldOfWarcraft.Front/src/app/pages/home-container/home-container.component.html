@@ -21,7 +21,13 @@
         </nb-card>
 
         <nb-card class="wow-home__rail">
-            <nb-card-header i18n="@@wow.home.guilds.label">Latest guilds</nb-card-header>
+            <nb-card-header class="wow-home__head">
+                <span i18n="@@wow.home.guilds.label">Latest guilds</span>
+                <a nbButton size="small" status="primary" [routerLink]="foundGuildLink">
+                    <nb-icon icon="plus-outline" />
+                    <span i18n="@@wow.guild.directory.found">Found a guild</span>
+                </a>
+            </nb-card-header>
             <nb-card-body>
                 @if (feedLoading()) {
                     <gc-skeleton-text [lines]="4" />

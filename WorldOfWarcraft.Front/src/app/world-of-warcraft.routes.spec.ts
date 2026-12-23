@@ -21,4 +21,10 @@ describe("worldOfWarcraftRoutes", () => {
         expect(child("guilds")?.pathMatch).toBe("full");
         expect(child("guilds/:publicId")?.loadComponent).toBeTruthy();
     });
+
+    it("matches the founding page before the guild sheets", () => {
+        const paths = children.map((entry) => entry.path);
+        expect(child("guilds/new")?.loadComponent).toBeTruthy();
+        expect(paths.indexOf("guilds/new")).toBeLessThan(paths.indexOf("guilds/:publicId"));
+    });
 });

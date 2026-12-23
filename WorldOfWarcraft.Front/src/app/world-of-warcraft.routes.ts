@@ -56,7 +56,7 @@ const wowRemoteProviders = [
     ClassesStore,
 ];
 
-/** Keeps old directory links working, including `?found=` from a character card. */
+/** Keeps old directory links working. */
 function redirectToSearch(type: string) {
     return ({ queryParams }: { queryParams: Record<string, unknown> }): string => {
         const params = new URLSearchParams();
@@ -106,6 +106,14 @@ export const worldOfWarcraftRoutes: Routes = [
                 path: "guilds",
                 pathMatch: "full",
                 redirectTo: redirectToSearch("guilds"),
+            },
+            {
+                path: "guilds/new",
+                data: { breadcrumb: $localize`:@@wow.breadcrumb.guildCreate:Found a guild` },
+                loadComponent: () =>
+                    import("@features/guilds/pages/guild-create/guild-create.component").then(
+                        (m) => m.GuildCreateComponent,
+                    ),
             },
             {
                 path: "guilds/:publicId",

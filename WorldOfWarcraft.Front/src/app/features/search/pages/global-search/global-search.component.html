@@ -9,19 +9,10 @@
             </div>
 
             @if (scope() === "guilds") {
-                @if (membership.loading()) {
-                    <gc-skeleton width="9rem" height="2.5rem" radius="0.25rem" />
-                } @else if (!membership.isAuthenticated()) {
-                    <a href="/users/login" nbButton status="primary">
-                        <span i18n="@@wow.guild.directory.loginToFound">Log in to found a guild</span>
-                    </a>
-                } @else if (membership.needsSheet()) {
-                    <wow-create-sheet-wall variant="inline" [message]="sheetWallMessage" />
-                } @else if (!formOpen()) {
-                    <button nbButton status="primary" type="button" (click)="formOpen.set(true)">
-                        <span i18n="@@wow.guild.directory.found">Found a guild</span>
-                    </button>
-                }
+                <a nbButton status="primary" [routerLink]="foundGuildLink">
+                    <nb-icon icon="plus-outline" />
+                    <span i18n="@@wow.guild.directory.found">Found a guild</span>
+                </a>
             }
         </nb-card-header>
 
@@ -592,34 +583,6 @@
                     </div>
                 }
             </div>
-
-            @if (scope() === "guilds" && formOpen()) {
-                <div class="search__create">
-                    @if (loadingCandidates()) {
-                        <gc-skeleton-text [lines]="3" />
-                    } @else if (noCharacter()) {
-                        <p i18n="@@wow.guild.directory.noCharacter">
-                            A guild is founded by a character. Create one on your profile first.
-                        </p>
-                        <a nbButton status="primary" size="small" [routerLink]="sheetLink">
-                            <span i18n="@@wow.guild.directory.createCharacter">Create a character</span>
-                        </a>
-                    } @else if (candidates().length === 0) {
-                        <p i18n="@@wow.guild.directory.noFreeCharacter">
-                            All your characters already belong to a guild. Create a new one to found a guild.
-                        </p>
-                    } @else {
-                        <wow-guild-create-form
-                            [candidates]="candidates()"
-                            [founder]="founder()"
-                            [saving]="creating()"
-                            [errorCode]="createErrorCode()"
-                            (create)="onCreate($event)"
-                            (cancel)="closeForm()"
-                        />
-                    }
-                </div>
-            }
 
             @if (scope() === "guilds" && pendingApplications().length > 0) {
                 <aside class="search__applications">

@@ -7,6 +7,8 @@
                 "disbandText": "Le mur, les candidatures, les annonces et l'effectif sont supprimés définitivement.",
                 "disbandTitle": "Dissoudre la guilde",
                 "save": "Enregistrer",
+                "saved": "Modifications enregistrées",
+                "savedHint": "La page de la guilde est à jour.",
                 "title": "Réglages de la guilde"
             },
             "applications": {
@@ -34,6 +36,15 @@
                 "submit": "Envoyer la candidature",
                 "title": "Candidater à cette guilde",
                 "withdraw": "Retirer"
+            },
+            "create": {
+                "charactersFailed": "Vos personnages n'ont pas pu être chargés.",
+                "done": "Votre guilde est fondée",
+                "doneHint": "Dessinez son blason avec le bouton Modifier.",
+                "login": "Il faut un compte pour fonder une guilde.",
+                "retry": "Réessayer",
+                "subtitle": "Choisissez un personnage, nommez votre guilde, et elle est prête à accueillir ses premiers membres.",
+                "title": "Fonder une guilde"
             },
             "crest": {
                 "background": "Étoffe",
@@ -72,13 +83,14 @@
             "form": {
                 "cancel": "Annuler",
                 "crest": "Blason de la guilde",
-                "crestLater": "Le blason se dessine plus tard, depuis les réglages de la guilde.",
                 "founder": "Personnage fondateur",
                 "founderHint": "La guilde hérite du serveur et de la faction de ce personnage, qui en devient le chef.",
+                "later": "Vous pourrez dessiner le blason et ajouter vos liens juste après, sur la page de la guilde.",
                 "level": "Niveau de la guilde",
-                "linksLater": "Les liens Discord, forum et réseaux sociaux s'ajoutent ensuite, depuis le widget liens de la page de guilde.",
                 "name": "Nom de la guilde",
                 "nameHint": "Un numéro est ajouté au nom pour garder l'identifiant unique, comme Nightfall#1274.",
+                "nameLength": "Entre 3 et 50 caractères.",
+                "optional": "(facultatif)",
                 "orientation": "Orientation de la guilde",
                 "sentence": "Phrase d'accroche",
                 "sentencePlaceholder": "Accroche de la guilde…",

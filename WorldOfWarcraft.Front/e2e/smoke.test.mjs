@@ -17,6 +17,7 @@ const PAGES = {
     "world-of-warcraft/sheet": "Raid leader by night",
     "world-of-warcraft/search?type=guilds": "Wilder Covenant",
     "world-of-warcraft/search?type=characters": "Valdric",
+    "world-of-warcraft/guilds/new": "Nightfall#1274",
 };
 
 let server, browser, origin;
@@ -106,4 +107,28 @@ test("A player rewrites a presentation and opens the layout editor", async (t) =
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     await page.locator("gridster.display-grid").waitFor();
     assert.deepEqual(page.errors, []);
+});
+
+test("A visitor founds a guild from the home page, then saves its settings", async (t) => {
+    const page = await open(t, "en-US/world-of-warcraft");
+
+    await page.getByRole("link", { name: "Found a guild" }).click();
+    await page.getByLabel("Guild name").fill("Reborn Legion");
+    await page.getByRole("button", { name: "Found the guild" }).click();
+    await page.getByRole("heading", { name: /^Reborn Legion#/ }).waitFor();
+    await page.getByText("Your guild is founded").waitFor();
+
+    await page.locator("wow-guild-hero").getByRole("button", { name: "Edit" }).click();
+    const settings = page.locator("wow-guild-admin");
+    const save = settings.getByRole("button", { name: "Save" });
+    assert.equal(await save.isDisabled(), true);
+    await settings.getByRole("button", { name: "Emblem 5", exact: true }).click();
+    await save.click();
+    await page.getByText("Changes saved").waitFor();
+    await settings.waitFor({ state: "detached" });
+    // The crest editor asks the assets host for its artwork, which this test does not serve.
+    assert.deepEqual(
+        page.errors.filter((error) => !error.includes("parts.json")),
+        [],
+    );
 });

@@ -7,6 +7,8 @@
                 "disbandText": " The wall, applications, ads and roster are deleted for good. ",
                 "disbandTitle": "Disband the guild",
                 "save": "Save",
+                "saved": "Changes saved",
+                "savedHint": "The guild page is up to date.",
                 "title": "Guild settings"
             },
             "applications": {
@@ -34,6 +36,15 @@
                 "submit": "Send application",
                 "title": "Apply to this guild",
                 "withdraw": "Withdraw"
+            },
+            "create": {
+                "charactersFailed": "Your characters could not be loaded.",
+                "done": "Your guild is founded",
+                "doneHint": "Use the Edit button to design its crest.",
+                "login": "You need an account to found a guild.",
+                "retry": "Try again",
+                "subtitle": " Pick a character, name your guild, and it is ready to welcome its first members. ",
+                "title": "Found a guild"
             },
             "crest": {
                 "background": "Cloth",
@@ -72,13 +83,14 @@
             "form": {
                 "cancel": "Cancel",
                 "crest": "Guild crest",
-                "crestLater": " The crest is designed later, from the guild settings. ",
                 "founder": "Founding character",
                 "founderHint": " The guild inherits its server and faction from this character, which becomes its leader. ",
+                "later": " You can design the crest and add your links right after, on the guild page. ",
                 "level": "Guild level",
-                "linksLater": " Discord, forum and social links are added later, from the links widget on the guild page. ",
                 "name": "Guild name",
                 "nameHint": " A number is appended to the name to keep the handle unique, like Nightfall#1274. ",
+                "nameLength": "Between 3 and 50 characters.",
+                "optional": "(optional)",
                 "orientation": "What the guild plays",
                 "sentence": "Catchphrase",
                 "sentencePlaceholder": "Guild catchphrase…",
