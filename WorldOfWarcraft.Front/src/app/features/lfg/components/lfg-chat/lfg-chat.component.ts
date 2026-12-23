@@ -3,12 +3,8 @@ import {
     LfgChatComponent as GcLfgChatComponent,
     LfgChatLeadingDirective,
     LfgChatNeedsSheetDirective,
-    LfgChatComposerState,
     LfgChatLabels,
-    LfgChatMessage as GcLfgChatMessage,
-    LfgChatPosterOption,
 } from "@gamerscommunity-dev/gc-widgets";
-import { PlatformAvatarStore } from "@core/stores/platform-avatar.store";
 import { LFG_KIND_RECRUITMENT, LfgKind, LfgMessage } from "@features/lfg/models/lfg-message.model";
 import { LfgChatStore } from "@features/lfg/stores/lfg-chat.store";
 import { LfgRealtimeService } from "@features/lfg/services/lfg-realtime.service";
@@ -34,7 +30,6 @@ export class LfgChatComponent implements OnInit, OnDestroy {
 
     public readonly store = inject(LfgChatStore);
     public readonly realtime = inject(LfgRealtimeService);
-    public readonly avatars = inject(PlatformAvatarStore);
 
     protected readonly sheetWallMessage = $localize`:@@wow.sheet.wall.lfgMessage:Create your player profile to post in this chat.`;
 
@@ -70,47 +65,6 @@ export class LfgChatComponent implements OnInit, OnDestroy {
             : $localize`:@@wow.home.lfg.label:Looking for group`,
     );
 
-    protected readonly viewMessages = computed((): GcLfgChatMessage[] => {
-        const sessionId = this.store.session()?.publicId;
-        const playerId = this.store.playerPublicId();
-        return this.store.messages().map((message) => this.toViewMessage(message, sessionId, playerId));
-    });
-
-    protected readonly posterOptions = computed((): LfgChatPosterOption[] =>
-        this.store.postableGuilds().map((guild) => ({
-            publicId: guild.publicId,
-            handleLabel: guild.handleLabel(),
-        })),
-    );
-
-    protected readonly composerState = computed((): LfgChatComposerState => {
-        if (this.store.loading()) {
-            return "hidden";
-        }
-        if (this.store.isMuted()) {
-            return "muted";
-        }
-        if (this.store.hasNoPostableGuild()) {
-            return "noPoster";
-        }
-        if (this.store.canPost() && this.store.cooldownSeconds() > 0) {
-            return "cooldown";
-        }
-        if (this.store.canSend()) {
-            return "ready";
-        }
-        if (this.store.canPost() && this.isRecruitment()) {
-            return "pickPoster";
-        }
-        if (this.store.needsSheet()) {
-            return "needsSheet";
-        }
-        if (!this.store.canPost()) {
-            return "login";
-        }
-        return "hidden";
-    });
-
     public async ngOnInit(): Promise<void> {
         await this.store.init(this.kind());
     }
@@ -133,41 +87,5 @@ export class LfgChatComponent implements OnInit, OnDestroy {
 
     protected onRequestOlder(): void {
         void this.store.loadOlder();
-    }
-
-    private messageAvatar(message: LfgMessage): string {
-        const session = this.store.session();
-        return this.avatars.urlFor(message.platformUserPublicId, {
-            sessionPublicId: session?.publicId,
-            sessionAvatarUrl: session?.avatarUrl,
-            fallbackUrl: message.senderAvatarUrl,
-        });
-    }
-
-    private toViewMessage(
-        message: LfgMessage,
-        sessionId: string | null | undefined,
-        playerId: string | null | undefined,
-    ): GcLfgChatMessage {
-        let senderLink: unknown[] | null = null;
-        if (message.isGuildAd() && message.guildPublicId) {
-            senderLink = ["/world-of-warcraft/guilds", message.guildPublicId];
-        } else if (message.playerPublicId) {
-            senderLink = ["/world-of-warcraft/players", message.playerPublicId];
-        }
-
-        return {
-            publicId: message.publicId,
-            body: message.body,
-            creationDate: message.creationDate,
-            handleLabel: message.handleLabel(),
-            initial: message.initial(),
-            isMine: message.isMine(sessionId, playerId),
-            isDeleted: message.isDeleted,
-            isReported: this.store.isReported(message.publicId),
-            avatarUrl: message.isGuildAd() ? null : this.messageAvatar(message) || null,
-            senderLink,
-            context: message,
-        };
     }
 }

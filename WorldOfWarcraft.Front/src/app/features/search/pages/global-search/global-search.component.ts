@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, resource, signal } from "@angular/
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, ParamMap, Router, RouterLink } from "@angular/router";
+import { SearchParamUtils } from "@gamerscommunity-dev/gc-sdk";
 import { SkeletonComponent } from "@gamerscommunity-dev/gc-ui";
 import { WOW_GAME_URL } from "@core/constants/game.constants";
 import { GameMembershipStore } from "@core/stores/game-membership.store";
@@ -32,28 +33,6 @@ const SCOPES: readonly SearchScope[] = ["all", "guilds", "characters"];
 
 function readScope(value: string | null): SearchScope {
     return SCOPES.includes(value as SearchScope) ? (value as SearchScope) : "all";
-}
-
-function readNumber(value: string | null): number | null {
-    if (value === null || value.trim() === "") {
-        return null;
-    }
-
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-}
-
-function readPositive(value: string | null): number | null {
-    const parsed = readNumber(value);
-    return parsed !== null && parsed > 0 ? parsed : null;
-}
-
-function coercePositive(value: number | string | null): number | null {
-    if (typeof value === "number") {
-        return Number.isFinite(value) && value > 0 ? value : null;
-    }
-
-    return readPositive(value);
 }
 
 function readChoice(value: string | null): boolean | null {
@@ -311,11 +290,11 @@ export class GlobalSearchComponent {
     }
 
     protected setMinLevel(value: number | string | null): void {
-        this.patchCriteria({ level: coercePositive(value) });
+        this.patchCriteria({ level: SearchParamUtils.positive(value) });
     }
 
     protected setMinIlvl(value: number | string | null): void {
-        this.patchCriteria({ ilvl: coercePositive(value) });
+        this.patchCriteria({ ilvl: SearchParamUtils.positive(value) });
     }
 
     protected setOrientation(orientation: string | null): void {
@@ -323,7 +302,7 @@ export class GlobalSearchComponent {
     }
 
     protected setMinMembers(value: number | string | null): void {
-        this.patchCriteria({ members: coercePositive(value) });
+        this.patchCriteria({ members: SearchParamUtils.positive(value) });
     }
 
     protected setMainOnly(value: string | null): void {
@@ -428,16 +407,16 @@ export class GlobalSearchComponent {
         return {
             query: params.get("q") ?? "",
             scope: readScope(params.get("type")),
-            idServer: readNumber(params.get("server")),
-            idAlignment: readNumber(params.get("faction")),
-            idClass: readNumber(params.get("class")),
-            idRace: readNumber(params.get("race")),
-            idDirection: readNumber(params.get("role")),
-            idSpecializationClass: readNumber(params.get("spec")),
-            minLevel: readPositive(params.get("level")),
-            minIlvl: readPositive(params.get("ilvl")),
+            idServer: SearchParamUtils.number(params.get("server")),
+            idAlignment: SearchParamUtils.number(params.get("faction")),
+            idClass: SearchParamUtils.number(params.get("class")),
+            idRace: SearchParamUtils.number(params.get("race")),
+            idDirection: SearchParamUtils.number(params.get("role")),
+            idSpecializationClass: SearchParamUtils.number(params.get("spec")),
+            minLevel: SearchParamUtils.positive(params.get("level")),
+            minIlvl: SearchParamUtils.positive(params.get("ilvl")),
             orientation: readText(params.get("orientation")),
-            minMembers: readPositive(params.get("members")),
+            minMembers: SearchParamUtils.positive(params.get("members")),
             mainOnly: params.get("main") === "yes",
             inGuild: readChoice(params.get("guild")),
         };
