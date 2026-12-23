@@ -111,6 +111,14 @@ public class GuildLifecycleTests(ConsumerFixture consumer)
         await consumer.SendAsync("GamePosts", "Update", new { publicId = post, body = "<p>wp</p>" }, recruit);
         await consumer.SendAsync("GamePosts", "Delete", new { publicId = post }, recruit);
 
+        // A moderator has no sheet here, and still removes what a stranger cannot.
+        var (stranger, _) = await LoadPlayerAsync();
+        var insult = Id(await consumer.SendAsync("GamePosts", "Create", new { guildPublicId = guild, body = "<p>insult</p>" }, leader));
+        var refused = await Assert.ThrowsAsync<RpcException>(() => consumer.SendAsync("GamePosts", "Delete", new { publicId = insult }, stranger));
+        Assert.Equal("FORBIDDEN", refused.Code);
+        await consumer.SendAsync("GamePosts", "Delete", new { publicId = insult }, PlatformStub.Moderator);
+        Assert.Empty(Ids((await WallAsync(guild)).GetProperty("items")));
+
         // Links.
         var first = Id(await consumer.SendAsync("GuildLinks", "Create", new { guildPublicId = guild, url = "https://example.test/1", label = "One" }, leader));
         var second = Id(await consumer.SendAsync("GuildLinks", "Create", new { guildPublicId = guild, url = "https://example.test/2", label = "Two" }, leader));
@@ -125,6 +133,11 @@ public class GuildLifecycleTests(ConsumerFixture consumer)
         Assert.Contains(Id(ad), Ids(await consumer.SendAsync("LfgAds", "ListRecent", new { kind })));
         Assert.Contains(Id(ad), Ids(await consumer.SendAsync("LfgAds", "ListBefore", new { kind, beforeCreationDate = DateTime.UtcNow.AddMinutes(1), beforePublicId = Guid.NewGuid() })));
         Assert.Equal([Id(ad)], Ids((await consumer.SendAsync("LfgAds", "Search", new { kind, query = "healer", idServer = 1 })).GetProperty("items")));
+
+        refused = await Assert.ThrowsAsync<RpcException>(() => consumer.SendAsync("LfgAds", "Delete", new { publicId = Id(ad) }, stranger));
+        Assert.Equal("FORBIDDEN", refused.Code);
+        await consumer.SendAsync("LfgAds", "Delete", new { publicId = Id(ad) }, PlatformStub.Moderator);
+        Assert.DoesNotContain(Id(ad), Ids(await consumer.SendAsync("LfgAds", "ListRecent", new { kind })));
 
         // Handover, departure, end.
         await consumer.SendAsync("Guilds", "Update", new { sentence = "Hello" }, leader, guild);

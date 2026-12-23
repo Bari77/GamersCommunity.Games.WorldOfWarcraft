@@ -56,9 +56,11 @@ Gouvernance de guilde, mur modéré par les officiers, board LFG avec filtres, e
 | Guilds            | Get, Search                    | ListPostable, Create, Update, SetRank, Kick, Leave, TransferLeadership, Disband |
 | GuildApplications | —                              | Create, ListMine, Withdraw, List, Review                                        |
 | GamePosts         | ListGuildWall                  | Create, ListPending, Moderate, Delete                                           |
-| LfgAds            | ListRecent, ListBefore, Search | Create                                                                          |
+| LfgAds            | ListRecent, ListBefore, Search | Create, Delete                                                                  |
 
-`Users.Sanctions` reste hors table de routage.
+`Users.Sanctions` et `Users.IsGameModerator` restent hors table de routage.
+
+`GamePosts.Delete` est aussi ouvert aux modérateurs du site et du jeu. `LfgAds.Delete` leur est réservé.
 
 ## Matrice de permissions
 
