@@ -35,6 +35,11 @@
       "key": "guild_application_reviewed",
       "label": { "en": "Answers to my applications", "fr": "Réponses à mes candidatures" },
       "description": { "en": "A guild accepts or declines your application.", "fr": "Une guilde accepte ou refuse votre candidature." }
+    },
+    {
+      "key": "guild_leadership",
+      "label": { "en": "Guilds handed to me", "fr": "Guildes qui me sont confiées" },
+      "description": { "en": "The leader of your guild leaves the site and you take over.", "fr": "Le chef de votre guilde quitte le site et vous prenez la relève." }
     }
   ]
 }
