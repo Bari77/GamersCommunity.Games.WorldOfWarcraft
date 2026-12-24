@@ -1,4 +1,5 @@
 using WorldOfWarcraft.Consumer.Models;
+using WorldOfWarcraft.Database.Models;
 
 namespace WorldOfWarcraft.Consumer.Integration;
 
@@ -16,4 +17,9 @@ public interface IGuildNotifications
     /// Tells the applicant how their application was answered.
     /// </summary>
     Task OnApplicationReviewedAsync(GuildApplicationDto application, bool accepted, CancellationToken ct);
+
+    /// <summary>
+    /// Tells the new leader that the guild is theirs, after the former one deleted their account.
+    /// </summary>
+    Task OnLeadershipReceivedAsync(Guild guild, CancellationToken ct);
 }

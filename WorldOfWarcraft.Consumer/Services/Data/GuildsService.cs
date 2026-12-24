@@ -561,21 +561,7 @@ public class GuildsService(
         if (!string.Equals((request.Confirmation ?? "").Trim(), handle, StringComparison.Ordinal))
             throw new BadRequestException("CONFIRMATION_MISMATCH", "Type the guild handle to confirm");
 
-        var rosters = await _context.Rosters.Where(r => r.IdGuild == guild.Id).Select(r => r.Id).ToListAsync(ct);
-
-        _context.RosterMembers.RemoveRange(
-            await _context.RosterMembers.Where(m => rosters.Contains(m.IdRoster)).ToListAsync(ct));
-        _context.Rosters.RemoveRange(await _context.Rosters.Where(r => r.IdGuild == guild.Id).ToListAsync(ct));
-        _context.GuildApplications.RemoveRange(
-            await _context.GuildApplications.Where(a => a.IdGuild == guild.Id).ToListAsync(ct));
-        _context.GamePosts.RemoveRange(await _context.GamePosts.Where(p => p.IdGuild == guild.Id).ToListAsync(ct));
-        await ads.StageRemovalAsync(guild.Id, ct);
-        _context.GuildLinks.RemoveRange(await _context.GuildLinks.Where(l => l.IdGuild == guild.Id).ToListAsync(ct));
-        _context.GuildVips.RemoveRange(await _context.GuildVips.Where(v => v.IdGuild == guild.Id).ToListAsync(ct));
-        _context.GuildMembers.RemoveRange(
-            await _context.GuildMembers.Where(m => m.IdGuild == guild.Id).ToListAsync(ct));
-
-        _context.Guilds.Remove(guild);
+        await GuildRemoval.StageAsync(_context, ads, guild, ct);
         await _context.SaveChangesAsync(ct);
 
         await whispers.OnDisbandedAsync(guild.PublicId, ct);

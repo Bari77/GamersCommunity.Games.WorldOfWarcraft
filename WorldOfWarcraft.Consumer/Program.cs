@@ -1,3 +1,4 @@
+using GamersCommunity.Core.AccountData;
 using GamersCommunity.Core.Games;
 using GamersCommunity.Core.Hosting;
 using GamersCommunity.Core.Logging;
@@ -43,6 +44,8 @@ public class Program
                 services.AddScoped<ICharacterDirectory, CharacterDirectory>();
                 services.AddScoped<ICharacterGuilds, CharacterGuilds>();
                 services.AddScoped<IGuildAds, GuildAds>();
+                services.AddScoped<IPlayerAds, PlayerAds>();
+                services.AddScoped<IPlayerGuilds, PlayerGuilds>();
                 services.AddScoped<IGuildWhispers, GuildWhispers>();
                 services.AddScoped<IGuildNotifications, GuildNotifications>();
                 services.Scan(scan => scan
@@ -52,6 +55,7 @@ public class Program
                     .WithScopedLifetime());
                 services.AddScoped<HealthService>();
                 services.AddGameStats<GameStatsProvider>();
+                services.AddAccountData<AccountDataProvider>();
                 services.AddHostedService<PlatformEventsSubscriber>();
                 services.AddGameRegistration(context.Configuration);
                 services.AddOutbox<WorldOfWarcraftDbContext>();

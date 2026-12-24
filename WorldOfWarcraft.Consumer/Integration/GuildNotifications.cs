@@ -13,6 +13,7 @@ public sealed class GuildNotifications(WorldOfWarcraftDbContext context, IGameNo
 {
     public const string ApplicationReceived = "guild_application";
     public const string ApplicationReviewed = "guild_application_reviewed";
+    public const string LeadershipReceived = "guild_leadership";
 
     public async Task OnApplicationCreatedAsync(GuildApplicationDto application, int guildId, CancellationToken ct)
     {
@@ -78,4 +79,33 @@ public sealed class GuildNotifications(WorldOfWarcraftDbContext context, IGameNo
                 Path = $"/guilds/{application.GuildPublicId}",
             },
             ct);
+
+    public async Task OnLeadershipReceivedAsync(Guild guild, CancellationToken ct)
+    {
+        var leader = await context.Characters.AsNoTracking()
+            .Where(c => c.Id == guild.IdLeader)
+            .Select(c => new { c.Pseudo, c.IdPlayerNavigation.PlatformUserPublicId })
+            .FirstOrDefaultAsync(ct);
+        if (leader?.PlatformUserPublicId is not { } recipient)
+            return;
+
+        await notifier.NotifyAsync(
+            new GameNotification
+            {
+                Kind = LeadershipReceived,
+                Recipients = [recipient],
+                Title = new Dictionary<string, string>
+                {
+                    ["en"] = $"You now lead {guild.Entitled}",
+                    ["fr"] = $"Vous dirigez maintenant {guild.Entitled}",
+                },
+                Body = new Dictionary<string, string>
+                {
+                    ["en"] = $"The former leader deleted their account. {leader.Pseudo} takes over.",
+                    ["fr"] = $"L'ancien chef a supprimé son compte. {leader.Pseudo} prend la relève.",
+                },
+                Path = $"/guilds/{guild.PublicId}",
+            },
+            ct);
+    }
 }

@@ -1,4 +1,6 @@
 using System.Text.Json;
+using GamersCommunity.Core.AccountData;
+using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Tests;
 using Microsoft.EntityFrameworkCore;
@@ -156,6 +158,89 @@ public class GuildLifecycleTests(ConsumerFixture consumer)
         Assert.Contains("Conversations.DELETE_GUILD", await consumer.PlatformCallsAsync());
     }
 
+    /// <summary>
+    /// The player leaves something in every table of the game, so that every foreign key is met on SQL Server.
+    /// </summary>
+    [IntegrationFact]
+    public async Task Deleted_account_takes_everything_but_the_guild()
+    {
+        var (leader, leaderPlayer) = await LoadPlayerAsync();
+        var (member, _) = await LoadPlayerAsync();
+        var (officer, _) = await LoadPlayerAsync();
+        var founder = await CreateCharacterAsync(leader, "Founder");
+        var alt = await CreateCharacterAsync(leader, "Alt");
+        var loner = await CreateCharacterAsync(leader, "Loner");
+        var older = await CreateCharacterAsync(member, "Older");
+        var ranked = await CreateCharacterAsync(officer, "Ranked");
+        var guild = Id(await consumer.SendAsync("Guilds", "Create", new { entitled = "Orphans", founderCharacterPublicId = founder, orientation = "pvp" }, leader));
+        var empty = Id(await consumer.SendAsync("Guilds", "Create", new { entitled = "Emptied", founderCharacterPublicId = loner, orientation = "pvp" }, leader));
+        await JoinAsync(guild, older, member, leader);
+        await JoinAsync(guild, alt, leader, leader);
+        await JoinAsync(guild, ranked, officer, leader);
+        await consumer.SendAsync("Guilds", "SetRank", new { guildPublicId = guild, characterPublicId = alt, rank = "officer" }, leader);
+        await consumer.SendAsync("Guilds", "SetRank", new { guildPublicId = guild, characterPublicId = ranked, rank = "officer" }, leader);
+        var kept = Id(await consumer.SendAsync("GamePosts", "Create", new { guildPublicId = guild, body = "<p>kept</p>", visibility = "public" }, member));
+        await consumer.SendAsync("GamePosts", "Moderate", new { publicId = kept, approve = true }, leader);
+        await consumer.SendAsync("GamePosts", "Create", new { guildPublicId = guild, body = "<p>gone</p>", visibility = "public" }, leader);
+        await consumer.SendAsync("GuildLinks", "Create", new { guildPublicId = empty, url = "https://example.test/1", label = "One" }, leader);
+        await consumer.SendAsync("LfgAds", "Create", new { body = "Orphans need a healer", guildPublicId = guild }, leader);
+        await consumer.SendAsync("PlayerLinks", "Create", new { url = "https://example.test/1", label = "One" }, leader);
+        foreach (var resource in new[] { "PlayerPictures", "PlayerVideos", "PlayerStreams" })
+            await consumer.SendAsync(resource, "Create", new { url = "https://example.test/a", caption = "é", share = true }, leader);
+
+        await using (var scope = consumer.Services.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<WorldOfWarcraftDbContext>();
+            var player = await context.Players.SingleAsync(p => p.PublicId == leaderPlayer);
+            var character = await context.Characters.SingleAsync(c => c.PublicId == founder);
+            var roster = new Roster { PublicId = Guid.NewGuid(), IdGuild = (await context.Guilds.SingleAsync(g => g.PublicId == guild)).Id, IdDirection = 1 };
+            context.AddRange(
+                new RosterMember { PublicId = Guid.NewGuid(), IdRosterNavigation = roster, IdCharacter = character.Id, IdSpecialization = await context.Specializations.Select(s => s.Id).FirstAsync() },
+                new CharacterJob { PublicId = Guid.NewGuid(), IdCharacter = character.Id, IdJob = await context.Jobs.Select(j => j.Id).FirstAsync() },
+                new PlayerRank { PublicId = Guid.NewGuid(), IdPlayer = player.Id, IdRank = 1 },
+                new PlayerVip { PublicId = Guid.NewGuid(), IdPlayer = player.Id, Messages = "" },
+                new EventParticipant
+                {
+                    PublicId = Guid.NewGuid(),
+                    IdCharacters = character.Id,
+                    IdEventNavigation = new Event
+                    {
+                        PublicId = Guid.NewGuid(),
+                        Entitled = "Raid",
+                        Description = "",
+                        Location = "",
+                        Picture = "",
+                        IdOrganizer = character.Id,
+                        DateHourBegin = DateTime.UtcNow,
+                        DateHourEnd = DateTime.UtcNow,
+                    },
+                });
+            await context.SaveChangesAsync();
+        }
+
+        var export = (await AccountDataAsync(AccountDataBus.ExportAction, leader)).GetRawText();
+        foreach (var expected in new[] { "Founder", "Alt", "Orphans", "gone", "need a healer", "example.test", "Raid" })
+            Assert.Contains(expected, export, StringComparison.Ordinal);
+        Assert.DoesNotContain("kept", export, StringComparison.Ordinal);
+        var led = (await AccountDataAsync(AccountDataBus.LeadershipsAction, leader)).EnumerateArray()
+            .ToDictionary(l => l.GetProperty("group").GetString()!, l => l.TryGetProperty("successor", out var next) ? next.GetString() : null);
+        Assert.Equal("Ranked", led["Orphans"]);
+        Assert.Null(led["Emptied"]);
+
+        var refreshed = await CallsToAsync("Conversations.ENSURE_GUILD");
+        await consumer.PublishUserDeletedAsync(leader, PlatformStub.UserOf(leader));
+
+        var sheet = await WaitForAsync(
+            () => consumer.SendAsync("Guilds", "Get", publicId: guild), s => s.GetProperty("memberCount").GetInt32() == 2);
+        Assert.DoesNotContain("Founder", sheet.GetRawText(), StringComparison.Ordinal);
+        Assert.Equal("leader", (await consumer.SendAsync("Guilds", "Get", null, officer, guild)).GetProperty("viewerRank").GetString());
+        Assert.Equal([kept], Ids((await WallAsync(guild)).GetProperty("items")));
+        var gone = await Assert.ThrowsAsync<RpcException>(() => consumer.SendAsync("Guilds", "Get", publicId: empty));
+        Assert.Equal("GUILD_NOT_FOUND", gone.Code);
+        Assert.Equal(JsonValueKind.Null, (await AccountDataAsync(AccountDataBus.ExportAction, leader)).ValueKind);
+        await WaitForAsync(() => CallsToAsync("Conversations.ENSURE_GUILD"), calls => calls > refreshed);
+    }
+
     [IntegrationFact]
     public async Task A_player_cannot_take_the_account_of_another()
     {
@@ -266,6 +351,27 @@ public class GuildLifecycleTests(ConsumerFixture consumer)
         });
 
         await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
+    }
+
+    private Task<JsonElement> AccountDataAsync(string action, Guid caller) =>
+        consumer.SendAsync(AccountDataBus.Resource, action, caller: caller, type: BusServiceTypeEnum.INFRA);
+
+    /// <summary>
+    /// The deletion travels as an event, handled some time after it is published.
+    /// </summary>
+    private static async Task<T> WaitForAsync<T>(Func<Task<T>> read, Func<T, bool> done)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            var value = await read();
+            if (done(value) || attempt == 50)
+            {
+                Assert.True(done(value), $"Still {value}");
+                return value;
+            }
+
+            await Task.Delay(200);
+        }
     }
 
     private async Task<(Guid Caller, Guid Player)> LoadPlayerAsync()
