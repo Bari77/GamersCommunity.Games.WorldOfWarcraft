@@ -1,6 +1,9 @@
 using GamersCommunity.Core.Enums;
+using GamersCommunity.Core.Events;
 using GamersCommunity.Core.Exceptions;
 using GamersCommunity.Core.Html;
+using GamersCommunity.Core.Moderation;
+using GamersCommunity.Core.Outbox;
 using GamersCommunity.Core.Platform;
 using GamersCommunity.Core.Players;
 using GamersCommunity.Core.Rabbit;
@@ -24,6 +27,7 @@ public class GamePostsService(
     WorldOfWarcraftDbContext context,
     IPlatformSanctionsClient sanctions,
     IPlatformModeratorsClient moderators,
+    IOutbox outbox,
     ILogger logger) : IBusService
 {
     private const int MaxTake = 50;
@@ -246,9 +250,10 @@ public class GamePostsService(
         if (string.IsNullOrWhiteSpace(message.Data))
             throw new BadRequestException("DATA_MANDATORY", "Data mandatory");
 
-        var request = ConsumerParamParser.ToObject<GamePostTargetRequest>(message.Data);
+        var request = ConsumerParamParser.ToObject<GamePostDeleteRequest>(message.Data);
         var post = await RequirePostAsync(request.PublicId, ct);
-        await EnsureCanDeleteAsync(message, post, ct);
+        if (!await DeletesOwnPostAsync(message, post, ct))
+            await StageRemovalNoticeAsync(post, RemovalReason.Require(request.Rule, request.Explanation), ct);
 
         _context.GamePosts.Remove(post);
         await _context.SaveChangesAsync(ct);
@@ -260,22 +265,46 @@ public class GamePostsService(
     /// Authors delete their own posts, and the guild staff any post of its wall. Moderators of the site or of
     /// the game delete any post too, even without a player sheet.
     /// </summary>
-    private async Task EnsureCanDeleteAsync(BusMessage message, GamePost post, CancellationToken ct)
+    /// <returns>False when someone else than the author deletes it, and must say why.</returns>
+    private async Task<bool> DeletesOwnPostAsync(BusMessage message, GamePost post, CancellationToken ct)
     {
         if (await CallerAuth.FindPlayerIdAsync<Player>(_context, message, ct) is { } playerId)
         {
             if (post.IdPlayer == playerId)
-                return;
+                return true;
 
             var standing = post.IdGuild is { } guildId
                 ? await GuildAuth.FindStandingAsync(_context, guildId, playerId, ct)
                 : null;
             if (GuildAuth.CanModerate(standing?.Rank))
-                return;
+                return false;
         }
 
         await moderators.EnsureGameModeratorAsync(message, PlatformEventsSubscriber.MicroserviceId, ct);
         logger.Information("Moderator {Moderator} deletes post {Post}.", message.Caller?.Subject, post.PublicId);
+        return false;
+    }
+
+    /// <summary>
+    /// The Platform tells the author which rule the post broke. Saved with the removal.
+    /// </summary>
+    private async Task StageRemovalNoticeAsync(GamePost post, RemovalReason reason, CancellationToken ct)
+    {
+        var author = await _context.Players.AsNoTracking()
+            .Where(p => p.Id == post.IdPlayer)
+            .Select(p => p.PlatformUserPublicId)
+            .FirstOrDefaultAsync(ct);
+        if (author is not { } authorPublicId)
+            return;
+
+        outbox.Add(IntegrationExchanges.GameNotifications, new GameContentRemovedEvent
+        {
+            Game = PlatformEventsSubscriber.GameSlug,
+            AuthorPlatformUserPublicId = authorPublicId,
+            Excerpt = GameContentRemovedEvent.ExcerptOf(post.Body, isHtml: true),
+            Rule = reason.Rule,
+            Explanation = reason.Explanation,
+        });
     }
 
     /// <summary>

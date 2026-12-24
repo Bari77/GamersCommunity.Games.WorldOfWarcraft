@@ -14,4 +14,9 @@ public sealed class PlatformEventsSubscriber(IOptions<RabbitMQSettings> opts, IS
     : PlatformUserSnapshotSubscriber<WorldOfWarcraftDbContext>(MicroserviceId, opts, scopeFactory, logger)
 {
     public const string MicroserviceId = "worldofwarcraft";
+
+    /// <summary>
+    /// Slug of <c>game.json</c>, which names the game in the events it sends.
+    /// </summary>
+    public const string GameSlug = "world-of-warcraft";
 }

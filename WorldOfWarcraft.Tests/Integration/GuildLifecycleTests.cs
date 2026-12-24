@@ -118,7 +118,7 @@ public class GuildLifecycleTests(ConsumerFixture consumer)
         var insult = Id(await consumer.SendAsync("GamePosts", "Create", new { guildPublicId = guild, body = "<p>insult</p>" }, leader));
         var refused = await Assert.ThrowsAsync<RpcException>(() => consumer.SendAsync("GamePosts", "Delete", new { publicId = insult }, stranger));
         Assert.Equal("FORBIDDEN", refused.Code);
-        await consumer.SendAsync("GamePosts", "Delete", new { publicId = insult }, PlatformStub.Moderator);
+        await consumer.SendAsync("GamePosts", "Delete", new { publicId = insult, rule = "harassment", explanation = "Insults a player" }, PlatformStub.Moderator);
         Assert.Empty(Ids((await WallAsync(guild)).GetProperty("items")));
 
         // Links.
@@ -140,7 +140,7 @@ public class GuildLifecycleTests(ConsumerFixture consumer)
         Assert.Equal("FORBIDDEN", refused.Code);
         await consumer.SendAsync("LfgAds", "Report", new { publicId = Id(ad) }, stranger);
         Assert.Contains("Reports.Create", await consumer.PlatformCallsAsync());
-        await consumer.SendAsync("LfgAds", "Delete", new { publicId = Id(ad) }, PlatformStub.Moderator);
+        await consumer.SendAsync("LfgAds", "Delete", new { publicId = Id(ad), rule = "harassment", explanation = "Insults a player" }, PlatformStub.Moderator);
         var deleted = Assert.Single((await consumer.SendAsync("LfgAds", "ListRecent", new { kind })).EnumerateArray(), a => Id(a) == Id(ad));
         Assert.True(deleted.GetProperty("isDeleted").GetBoolean());
         Assert.Equal("", deleted.GetProperty("body").GetString());
