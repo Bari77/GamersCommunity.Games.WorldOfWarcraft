@@ -1,4 +1,5 @@
 import { Injectable } from "@angular/core";
+import { GamePostDeleteRequestDto } from "@features/guilds/dto/game-post-delete-request.dto";
 import { GamePostDto } from "@features/guilds/dto/game-post.dto";
 import { GuildWallRequestDto } from "@features/guilds/dto/guild-wall-request.dto";
 import { GamePostUpdateRequestDto } from "@features/guilds/dto/game-post-update-request.dto";
@@ -38,7 +39,7 @@ export class GamePostsService extends BaseService {
         return this.post<GamePostDto, GamePost>(GamePost, "actions/Moderate", request);
     }
 
-    public remove(request: { publicId: string }): Observable<void> {
+    public remove(request: GamePostDeleteRequestDto): Observable<void> {
         return this.postVoid("actions/Delete", request);
     }
 }
