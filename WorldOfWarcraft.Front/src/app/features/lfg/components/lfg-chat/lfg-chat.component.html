@@ -1,16 +1,16 @@
 <gc-lfg-chat
     [title]="title()"
-    [messages]="viewMessages()"
+    [messages]="store.viewMessages()"
     [loading]="store.waiting()"
     [loadingOlder]="store.loadingOlder()"
     [hasMore]="store.hasMore()"
     [isLive]="realtime.isLive() && !store.waiting()"
     [offlineMessage]="store.waiting() ? realtime.connectingMessage : realtime.offlineMessage"
     [offlineConnecting]="store.waiting()"
-    [composerState]="composerState()"
+    [composerState]="store.composerState()"
     [cooldownSeconds]="store.cooldownSeconds()"
     [showPosterPicker]="isRecruitment() && store.canPost()"
-    [posterOptions]="posterOptions()"
+    [posterOptions]="store.posters()"
     [selectedPosterId]="store.postingAs()"
     [canDelete]="store.canDelete()"
     [canDeleteOwn]="true"
@@ -21,7 +21,7 @@
     (requestOlder)="onRequestOlder()"
     (removeClick)="store.remove($event.publicId)"
     (reportClick)="store.report($event.publicId)"
-    (selectPoster)="store.selectGuild($event)"
+    (selectPoster)="store.selectPoster($event)"
 >
     <ng-template gcLfgChatLeading let-message>
         @if (asMessage(message.context); as raw) {

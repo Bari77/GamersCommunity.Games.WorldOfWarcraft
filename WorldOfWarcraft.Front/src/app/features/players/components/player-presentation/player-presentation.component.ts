@@ -1,14 +1,11 @@
-import { Component, effect, input, output, signal, untracked } from "@angular/core";
-import { isRichHtmlBlank, RichContentComponent, RichEditorComponent } from "@gamerscommunity-dev/gc-ui";
-import { NbButtonModule } from "@nebular/theme";
+import { Component, computed, input, output } from "@angular/core";
+import { PresentationComponent, PresentationLabels } from "@gamerscommunity-dev/gc-widgets";
 
-/** Presentation shown on a player widget, which its owner edits in place from the widget chrome. */
 @Component({
     standalone: true,
     selector: "wow-player-presentation",
-    imports: [RichContentComponent, RichEditorComponent, NbButtonModule],
+    imports: [PresentationComponent],
     templateUrl: "./player-presentation.component.html",
-    styleUrl: "./player-presentation.component.scss",
 })
 export class PlayerPresentationComponent {
     public readonly text = input<string | null>(null);
@@ -18,27 +15,13 @@ export class PlayerPresentationComponent {
         $localize`:@@wow.player.noPresentation:This player has not written a presentation yet.`,
     );
 
-    /** Empty text is sent as null, the only way to clear the presentation. */
     public readonly save = output<string | null>();
     public readonly cancel = output<void>();
 
-    protected readonly editorPlaceholder = $localize`:@@wow.player.presentation.placeholder:Tell others about yourself…`;
-    protected readonly draft = signal("");
-
-    public constructor() {
-        effect(() => {
-            const editing = this.editing();
-            untracked(() => {
-                if (editing) {
-                    this.draft.set(this.text() ?? "");
-                }
-            });
-        });
-    }
-
-    protected submit(): void {
-        const draft = this.draft();
-        this.save.emit(isRichHtmlBlank(draft) ? null : draft);
-        this.cancel.emit();
-    }
+    protected readonly labels = computed<PresentationLabels>(() => ({
+        empty: this.emptyLabel(),
+        placeholder: $localize`:@@wow.player.presentation.placeholder:Tell others about yourself…`,
+        cancel: $localize`:@@wow.player.presentation.cancel:Cancel`,
+        save: $localize`:@@wow.player.presentation.save:Save`,
+    }));
 }
